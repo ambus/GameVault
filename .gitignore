@@ -52,3 +52,4 @@ scripts/backups/
 # Functions
 functions/lib/
 functions/node_modules/
+functions/dist/
