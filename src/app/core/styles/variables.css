@@ -23,5 +23,17 @@
   --color-card-bg: #3c4043;
   --color-card-border: rgba(255, 255, 255, 0.1);
   --color-card-text: #e8eaed;
+
+  /* Colors - Ranking */
+  --color-rank-gold: #fbbf24;
+  --color-rank-gold-bg: rgba(251, 191, 36, 0.15);
+  --color-rank-silver: #cbd5e1;
+  --color-rank-silver-bg: rgba(203, 213, 225, 0.15);
+  --color-rank-bronze: #d97706;
+  --color-rank-bronze-bg: rgba(217, 119, 6, 0.15);
+  --color-rank-rating: #f59e0b;
+  --color-rank-rating-bg: rgba(245, 158, 11, 0.15);
+  --color-rank-muted-text: rgba(255, 255, 255, 0.6);
+  --color-rank-subtle-bg: rgba(255, 255, 255, 0.05);
 }
 

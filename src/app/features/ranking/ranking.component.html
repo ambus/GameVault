@@ -1,0 +1,251 @@
+<div class="ranking-container">
+  <header class="page-header">
+    <h1 class="page-title">Ranking gier</h1>
+    <p class="page-subtitle">
+      Najwyżej ocenione gry w wybranym roku, dowolnym okresie lub od początku prowadzenia biblioteki.
+    </p>
+  </header>
+
+  <!-- Filtry rankingu -->
+  <section class="filters-card" aria-label="Filtry rankingu">
+    <div class="filters-row">
+      <div class="filter-field">
+        <span class="filter-label" id="period-mode-label">Zakres</span>
+        <p-selectbutton
+          [options]="periodModeOptions"
+          [ngModel]="periodMode()"
+          (ngModelChange)="setPeriodMode($event)"
+          [allowEmpty]="false"
+          optionLabel="label"
+          optionValue="value"
+          ariaLabelledBy="period-mode-label"
+        />
+      </div>
+
+      @if (periodMode() === 'year') {
+        <div class="filter-field">
+          <label class="filter-label" for="ranking-year">Rok</label>
+          <p-select
+            inputId="ranking-year"
+            [options]="yearOptions()"
+            [ngModel]="year()"
+            (ngModelChange)="setYear($event)"
+            optionLabel="label"
+            optionValue="value"
+            placeholder="Brak danych"
+            styleClass="filter-control filter-control-narrow"
+          />
+        </div>
+      }
+
+      @if (periodMode() === 'range') {
+        <div class="filter-field">
+          <label class="filter-label" for="ranking-range">Okres (od – do)</label>
+          <p-datepicker
+            inputId="ranking-range"
+            selectionMode="range"
+            [ngModel]="dateRange()"
+            (ngModelChange)="dateRange.set($event)"
+            dateFormat="dd.mm.yy"
+            placeholder="Wybierz zakres dat"
+            [showIcon]="true"
+            [showButtonBar]="true"
+            [readonlyInput]="true"
+            styleClass="filter-control"
+          />
+        </div>
+      }
+
+      @if (periodMode() !== 'all-time') {
+        <div class="filter-field">
+          <label class="filter-label" for="ranking-date-field">Według daty</label>
+          <p-select
+            inputId="ranking-date-field"
+            [options]="dateFieldOptions"
+            [ngModel]="dateField()"
+            (ngModelChange)="dateField.set($event)"
+            optionLabel="label"
+            optionValue="value"
+            styleClass="filter-control"
+          />
+        </div>
+      }
+    </div>
+
+    <div class="filters-row">
+      <div class="filter-field">
+        <label class="filter-label" for="ranking-platform">Platforma</label>
+        <p-select
+          inputId="ranking-platform"
+          [options]="platformOptions()"
+          [ngModel]="platform()"
+          (ngModelChange)="platform.set($event)"
+          optionLabel="label"
+          optionValue="value"
+          [filter]="true"
+          styleClass="filter-control"
+        />
+      </div>
+
+      <div class="filter-field">
+        <label class="filter-label" for="ranking-genre">Gatunek</label>
+        <p-select
+          inputId="ranking-genre"
+          [options]="genreOptions()"
+          [ngModel]="genre()"
+          (ngModelChange)="genre.set($event)"
+          optionLabel="label"
+          optionValue="value"
+          [filter]="true"
+          styleClass="filter-control"
+        />
+      </div>
+
+      @if (hasActiveFilters()) {
+        <p-button
+          label="Wyczyść filtry"
+          icon="pi pi-filter-slash"
+          severity="secondary"
+          [text]="true"
+          styleClass="reset-button"
+          (onClick)="resetFilters()"
+        />
+      }
+    </div>
+  </section>
+
+  <!-- Podsumowanie -->
+  <section class="summary-grid" aria-label="Podsumowanie rankingu">
+    <div class="summary-card">
+      <i class="pi pi-list summary-icon" aria-hidden="true"></i>
+      <div class="summary-content">
+        <span class="summary-label">Gier w rankingu</span>
+        <span class="summary-value">{{ summary().total }}</span>
+        <span class="summary-hint">{{ periodLabel() }}</span>
+      </div>
+    </div>
+    <div class="summary-card">
+      <i class="pi pi-star summary-icon" aria-hidden="true"></i>
+      <div class="summary-content">
+        <span class="summary-label">Średnia ocena</span>
+        <span class="summary-value">{{ summary().averageText }}</span>
+        <span class="summary-hint">w skali 1–10</span>
+      </div>
+    </div>
+    <div class="summary-card">
+      <i class="pi pi-trophy summary-icon" aria-hidden="true"></i>
+      <div class="summary-content">
+        <span class="summary-label">Najwyższa ocena</span>
+        <span class="summary-value">{{ summary().bestRating ?? '-' }}</span>
+        <span class="summary-hint">gier z oceną 10: {{ summary().perfectCount }}</span>
+      </div>
+    </div>
+  </section>
+
+  @if (loading() && !rows().length) {
+    <p class="empty-state">Wczytywanie gier…</p>
+  } @else if (!rows().length) {
+    <p class="empty-state">
+      Brak ocenionych gier dla wybranych filtrów.
+      @if (ranking().unratedCount > 0) {
+        <br />
+        Gier bez oceny w tym zakresie: {{ ranking().unratedCount }}.
+      }
+    </p>
+  } @else {
+    <!-- Podium: top 3 -->
+    <section class="podium" aria-label="Podium">
+      @for (entry of podium(); track entry.game.id; let index = $index) {
+        <article class="podium-item" [attr.data-place]="index + 1">
+          <div class="podium-cover">
+            @if (entry.coverUrl) {
+              <img [src]="entry.coverUrl" [alt]="'Okładka gry ' + entry.game.name" loading="lazy" />
+            } @else {
+              <i class="pi pi-image" aria-hidden="true"></i>
+            }
+            <span class="podium-position" [attr.aria-label]="'Miejsce ' + entry.position">
+              {{ entry.position }}
+            </span>
+          </div>
+          <div class="podium-info">
+            <h2 class="podium-title">{{ entry.game.name }}</h2>
+            <span class="podium-meta">{{ entry.game.platform || '-' }}</span>
+            <span class="rating-badge">{{ entry.rating }}/10</span>
+          </div>
+        </article>
+      }
+    </section>
+
+    <!-- Pełna lista -->
+    <section class="table-card" aria-label="Pełny ranking">
+      <div class="table-header">
+        <h2>
+          Pełny ranking ({{ tableRows().length }}{{
+            tableRows().length !== rows().length ? ' z ' + rows().length : ''
+          }})
+        </h2>
+        @if (ranking().unratedCount > 0) {
+          <span class="table-hint">
+            Pominięto gry bez oceny: {{ ranking().unratedCount }}
+          </span>
+        }
+      </div>
+
+      <p-table
+        [value]="tableRows()"
+        styleClass="p-datatable-sm"
+        [paginator]="tableRows().length > 20"
+        [rows]="20"
+        [rowsPerPageOptions]="[20, 50, 100]"
+        dataKey="game.id"
+      >
+        <ng-template pTemplate="header">
+          <tr>
+            <th scope="col" class="col-position">#</th>
+            <th scope="col">Tytuł</th>
+            <th scope="col">Platforma</th>
+            <th scope="col" class="hide-mobile">Gatunek</th>
+            <th scope="col" class="hide-mobile">Status</th>
+            <th scope="col" class="hide-mobile">{{ dateColumnLabel() }}</th>
+            <th scope="col" class="text-right hide-mobile">Czas gry</th>
+            <th scope="col" class="text-right">Ocena</th>
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="body" let-entry>
+          <tr>
+            <td class="col-position">
+              <span class="position-badge" [attr.data-position]="entry.position">
+                {{ entry.position }}
+              </span>
+            </td>
+            <td>
+              <div class="title-cell">
+                @if (entry.coverUrl) {
+                  <img class="row-cover" [src]="entry.coverUrl" alt="" loading="lazy" />
+                } @else {
+                  <span class="row-cover row-cover-empty" aria-hidden="true">
+                    <i class="pi pi-image"></i>
+                  </span>
+                }
+                <span class="font-medium">{{ entry.game.name }}</span>
+              </div>
+            </td>
+            <td>{{ entry.game.platform || '-' }}</td>
+            <td class="hide-mobile">{{ entry.game.genre || '-' }}</td>
+            <td class="hide-mobile">{{ entry.statusLabel }}</td>
+            <td class="hide-mobile">{{ entry.dateLabel }}</td>
+            <td class="text-right hide-mobile">{{ entry.playtimeLabel }}</td>
+            <td class="text-right">
+              <span class="rating-badge">{{ entry.rating }}/10</span>
+            </td>
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="emptymessage">
+          <tr>
+            <td colspan="8" class="empty-state">Brak gier pasujących do wyszukiwania.</td>
+          </tr>
+        </ng-template>
+      </p-table>
+    </section>
+  }
+</div>

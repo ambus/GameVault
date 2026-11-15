@@ -3,6 +3,7 @@ import { CardModule } from 'primeng/card';
 import { SkeletonModule } from 'primeng/skeleton';
 import { Tooltip } from 'primeng/tooltip';
 import { formatDisplayDate } from '../../../core/utils/date.utils';
+import { resolveImageUrl } from '../../../core/utils/image.utils';
 import { Game } from '../games.types';
 
 @Component({
@@ -134,35 +135,7 @@ export class GameCardComponent {
   }
 
   getImageUrl(value: unknown): string {
-    if (!value || typeof value !== 'string') {
-      return '';
-    }
-
-    const trimmedValue = value.trim();
-
-    // Sprawdź czy to URL (http://, https://, //)
-    if (
-      trimmedValue.startsWith('http://') ||
-      trimmedValue.startsWith('https://') ||
-      trimmedValue.startsWith('//')
-    ) {
-      return trimmedValue;
-    }
-
-    // Sprawdź czy to Base64
-    if (trimmedValue.startsWith('data:image')) {
-      return trimmedValue;
-    }
-
-    // Jeśli zaczyna się od base64 bez prefiksu, dodaj prefiks
-    if (trimmedValue.startsWith('/9j/') || trimmedValue.startsWith('iVBORw0KGgo')) {
-      // JPEG lub PNG w Base64
-      const mimeType = trimmedValue.startsWith('/9j/') ? 'image/jpeg' : 'image/png';
-      return `data:${mimeType};base64,${trimmedValue}`;
-    }
-
-    // Jeśli nie pasuje do żadnego wzorca, zwróć pusty string (zamiast nieprawidłowej wartości)
-    return '';
+    return resolveImageUrl(value);
   }
 
   onImageError(event: Event): void {

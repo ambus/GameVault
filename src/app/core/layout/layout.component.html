@@ -25,6 +25,16 @@
             <span>Lista życzeń</span>
           </a>
         </li>
+        <li>
+          <a
+            routerLink="/ranking"
+            routerLinkActive="active"
+            [routerLinkActiveOptions]="{ exact: false }"
+          >
+            <i class="pi pi-trophy"></i>
+            <span>Ranking gier</span>
+          </a>
+        </li>
         <li class="menu-section-title">Analizy</li>
         <li>
           <a routerLink="/analysis/expenses" routerLinkActive="active" class="pl-4">
@@ -72,6 +82,16 @@
                 >
                   <i class="pi pi-heart"></i>
                   <span>Lista życzeń</span>
+                </a>
+              </li>
+              <li>
+                <a
+                  routerLink="/ranking"
+                  routerLinkActive="active"
+                  (click)="sidebarVisible.set(false)"
+                >
+                  <i class="pi pi-trophy"></i>
+                  <span>Ranking gier</span>
                 </a>
               </li>
               <li class="menu-section-title">Analizy</li>
