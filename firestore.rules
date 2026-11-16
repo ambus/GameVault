@@ -3,25 +3,13 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    
-        // Funkcja sprawdzająca, czy UID użytkownika istnieje w kolekcji 'admins'
+    // Dostęp mają tylko zalogowani użytkownicy, których UID istnieje w kolekcji 'users'
     function isAuthorizedUser() {
       return request.auth != null && exists(/databases/$(database)/documents/users/$(request.auth.uid));
     }
-    
-    function hasRequiredFieldsForUserUpdate(userData) {
-      // Wymaga obecności wskazanych kluczy w przesyłanych danych
-      return userData.keys().hasAll(['id', 'email', 'role']);
-    }
-    
-    
+
+    // Wszystkie kolekcje (games, wishlist, physicalReleases, users, ...)
     match /{document=**} {
-      allow read, write: if isAuthorizedUser();
-    }
-    
-    
-    match /users/{adminId} {
-      // Tylko zalogowani użytkownicy mogą czytać
       allow read, write: if isAuthorizedUser();
     }
   }
