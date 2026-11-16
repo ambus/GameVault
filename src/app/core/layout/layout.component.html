@@ -35,6 +35,16 @@
             <span>Ranking gier</span>
           </a>
         </li>
+        <li>
+          <a
+            routerLink="/releases"
+            routerLinkActive="active"
+            [routerLinkActiveOptions]="{ exact: false }"
+          >
+            <i class="pi pi-calendar"></i>
+            <span>Kalendarz premier</span>
+          </a>
+        </li>
         <li class="menu-section-title">Analizy</li>
         <li>
           <a routerLink="/analysis/expenses" routerLinkActive="active" class="pl-4">
@@ -92,6 +102,16 @@
                 >
                   <i class="pi pi-trophy"></i>
                   <span>Ranking gier</span>
+                </a>
+              </li>
+              <li>
+                <a
+                  routerLink="/releases"
+                  routerLinkActive="active"
+                  (click)="sidebarVisible.set(false)"
+                >
+                  <i class="pi pi-calendar"></i>
+                  <span>Kalendarz premier</span>
                 </a>
               </li>
               <li class="menu-section-title">Analizy</li>

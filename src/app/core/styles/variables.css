@@ -35,5 +35,13 @@
   --color-rank-rating-bg: rgba(245, 158, 11, 0.15);
   --color-rank-muted-text: rgba(255, 255, 255, 0.6);
   --color-rank-subtle-bg: rgba(255, 255, 255, 0.05);
+
+  /* Colors - Releases calendar */
+  --color-release-today: #60a5fa;
+  --color-release-today-bg: rgba(96, 165, 250, 0.12);
+  --color-release-physical: #f59e0b;
+  --color-release-alert: #fbbf24;
+  --color-release-alert-bg: rgba(251, 191, 36, 0.1);
+  --color-release-alert-border: rgba(251, 191, 36, 0.35);
 }
 

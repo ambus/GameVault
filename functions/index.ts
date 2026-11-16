@@ -98,3 +98,145 @@ export const ssr = onRequest(
   }
 );
 
+
+/**
+ * Nadchodzące premiery gier na Nintendo Switch i Switch 2 (Europa).
+ * Pośredniczy w zapytaniach do publicznej (nieoficjalnej) wyszukiwarki Nintendo Europe,
+ * która nie pozwala na wywołania z przeglądarki (CORS). Wynik jest cache'owany.
+ */
+const NINTENDO_EU_SEARCH_URL = 'https://searching.nintendo-europe.com/en/select';
+const NINTENDO_EU_SITE_URL = 'https://www.nintendo.com';
+const RELEASES_CACHE_TTL_MS = 6 * 60 * 60 * 1000;
+const RELEASES_MAX_ROWS = 1000;
+
+interface NintendoEuDoc {
+  fs_id?: string;
+  title?: string;
+  dates_released_dts?: string[];
+  system_names_txt?: string[];
+  publisher?: string;
+  image_url_sq_s?: string;
+  url?: string;
+  physical_version_b?: boolean;
+  digital_version_b?: boolean;
+}
+
+interface ReleaseItem {
+  id: string;
+  title: string;
+  platform: 'switch' | 'switch2';
+  releaseDate: string;
+  publisher?: string;
+  coverUrl?: string;
+  url?: string;
+  hasPhysical: boolean;
+}
+
+interface ReleasesPayload {
+  source: 'nintendo-eu';
+  fetchedAt: string;
+  items: ReleaseItem[];
+}
+
+let releasesCache: { payload: ReleasesPayload; expiresAt: number } | null = null;
+
+function toPlatform(systemNames: string[] | undefined): ReleaseItem['platform'] | null {
+  const names = systemNames ?? [];
+  if (names.includes('Nintendo Switch 2')) {
+    return 'switch2';
+  }
+  if (names.includes('Nintendo Switch')) {
+    return 'switch';
+  }
+  return null;
+}
+
+function toReleaseItem(doc: NintendoEuDoc): ReleaseItem | null {
+  const platform = toPlatform(doc.system_names_txt);
+  const releaseDate = doc.dates_released_dts?.[0]?.slice(0, 10);
+  if (!doc.fs_id || !doc.title || !platform || !releaseDate) {
+    return null;
+  }
+  return {
+    id: `nintendo-eu-${doc.fs_id}`,
+    title: doc.title,
+    platform,
+    releaseDate,
+    publisher: doc.publisher,
+    coverUrl: doc.image_url_sq_s,
+    url: doc.url ? `${NINTENDO_EU_SITE_URL}${doc.url}` : undefined,
+    hasPhysical: Boolean(doc.physical_version_b),
+  };
+}
+
+async function fetchNintendoEuReleases(): Promise<ReleasesPayload> {
+  const params = new URLSearchParams({
+    q: '*',
+    sort: 'dates_released_dts asc',
+    rows: String(RELEASES_MAX_ROWS),
+    wt: 'json',
+  });
+  params.append('fq', 'type:GAME');
+  params.append('fq', 'system_type:nintendoswitch*');
+  params.append('fq', 'dates_released_dts:[NOW/DAY TO *]');
+
+  const response = await fetch(`${NINTENDO_EU_SEARCH_URL}?${params.toString()}`, {
+    headers: { Accept: 'application/json' },
+    signal: AbortSignal.timeout(20000),
+  });
+  if (!response.ok) {
+    throw new Error(`Nintendo EU search responded with HTTP ${response.status}`);
+  }
+
+  const body = (await response.json()) as { response?: { docs?: NintendoEuDoc[] } };
+  const items = (body.response?.docs ?? [])
+    .map(toReleaseItem)
+    .filter((item): item is ReleaseItem => item !== null);
+
+  return { source: 'nintendo-eu', fetchedAt: new Date().toISOString(), items };
+}
+
+export const releases = onRequest(
+  {
+    concurrency: 80,
+    maxInstances: 2,
+    memory: '256MiB',
+    timeoutSeconds: 30,
+    region: 'europe-west1',
+    invoker: 'public',
+  },
+  async (req, res) => {
+    // Dane są publiczne; zezwalamy na dostęp z dowolnego originu (np. ng serve na localhost)
+    res.set('Access-Control-Allow-Origin', '*');
+    if (req.method === 'OPTIONS') {
+      res.set('Access-Control-Allow-Methods', 'GET');
+      res.status(204).send('');
+      return;
+    }
+    if (req.method !== 'GET') {
+      res.status(405).send('Method Not Allowed');
+      return;
+    }
+
+    try {
+      if (!releasesCache || releasesCache.expiresAt < Date.now()) {
+        releasesCache = {
+          payload: await fetchNintendoEuReleases(),
+          expiresAt: Date.now() + RELEASES_CACHE_TTL_MS,
+        };
+      }
+      // s-maxage: cache na CDN Firebase Hosting
+      res.set('Cache-Control', 'public, max-age=1800, s-maxage=21600');
+      res.status(200).json(releasesCache.payload);
+    } catch (error) {
+      console.error('Releases fetch error:', error);
+      if (releasesCache) {
+        // Lepiej pokazać nieco starsze dane niż błąd
+        res.set('Cache-Control', 'no-store');
+        res.status(200).json(releasesCache.payload);
+        return;
+      }
+      res.status(502).json({ error: 'Nie udało się pobrać danych o premierach.' });
+    }
+  }
+);

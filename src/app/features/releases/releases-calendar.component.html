@@ -1,0 +1,223 @@
+<div class="releases-container">
+  <header class="page-header">
+    <div class="page-header-text">
+      <h1 class="page-title">Kalendarz premier</h1>
+      <p class="page-subtitle">
+        Nadchodzące premiery gier na Nintendo Switch i Switch 2 (Europa) oraz wydania pudełkowe.
+      </p>
+      <p class="source-note">
+        Premiery gier: Nintendo Europe (dane nieoficjalne)
+        @if (fetchedAtLabel(); as label) {
+          · aktualizacja {{ label }}
+        }
+        · wydania pudełkowe dodajesz ręcznie
+      </p>
+    </div>
+    <div class="page-header-actions">
+      <p-button
+        icon="pi pi-refresh"
+        severity="secondary"
+        [text]="true"
+        [loading]="loading()"
+        pTooltip="Odśwież"
+        tooltipPosition="bottom"
+        ariaLabel="Odśwież dane"
+        (onClick)="reload()"
+      />
+      <p-button
+        label="Dodaj wydanie pudełkowe"
+        icon="pi pi-box"
+        (onClick)="openAddDialog()"
+      />
+    </div>
+  </header>
+
+  <section class="filters-card" aria-label="Filtry kalendarza">
+    <div class="filter-field">
+      <span class="filter-label" id="platform-filter-label">Platforma</span>
+      <p-selectbutton
+        [options]="platformOptions"
+        [ngModel]="platform()"
+        (ngModelChange)="setPlatform($event)"
+        [allowEmpty]="false"
+        optionLabel="label"
+        optionValue="value"
+        ariaLabelledBy="platform-filter-label"
+      />
+    </div>
+    <div class="filter-field">
+      <span class="filter-label" id="kind-filter-label">Rodzaj</span>
+      <p-selectbutton
+        [options]="kindOptions"
+        [ngModel]="kind()"
+        (ngModelChange)="setKind($event)"
+        [allowEmpty]="false"
+        optionLabel="label"
+        optionValue="value"
+        ariaLabelledBy="kind-filter-label"
+      />
+    </div>
+  </section>
+
+  @if (nintendoError(); as error) {
+    <div class="alert" role="alert">
+      <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+      <span>{{ error }} Wyświetlam tylko wydania pudełkowe dodane ręcznie.</span>
+      <p-button label="Spróbuj ponownie" size="small" [text]="true" (onClick)="reload()" />
+    </div>
+  }
+  @if (physicalError(); as error) {
+    <div class="alert" role="alert">
+      <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+      <span>{{ error }}</span>
+    </div>
+  }
+
+  @if (loading() && !calendar().total) {
+    <p class="empty-state">Wczytywanie premier…</p>
+  } @else if (!calendar().total) {
+    <p class="empty-state">Brak nadchodzących premier dla wybranych filtrów.</p>
+  } @else {
+    @for (month of calendar().months; track month.key) {
+      <section class="month-card" [attr.aria-label]="month.label">
+        <header class="month-header">
+          <h2>{{ month.label }}</h2>
+          <span class="month-count">{{ month.count }}</span>
+        </header>
+
+        <ol class="day-list">
+          @for (day of month.days; track day.isoDate) {
+            <li class="day-row" [class.is-today]="day.isToday">
+              <div class="day-badge" aria-hidden="true">
+                <span class="day-number">{{ day.dayLabel }}</span>
+                <span class="day-weekday">{{ day.weekdayLabel }}</span>
+              </div>
+              <ul class="entry-list">
+                @for (entry of day.entries; track entry.key) {
+                  <ng-container
+                    [ngTemplateOutlet]="entryTemplate"
+                    [ngTemplateOutletContext]="{ $implicit: entry }"
+                  />
+                }
+              </ul>
+            </li>
+          }
+        </ol>
+      </section>
+    }
+
+    @if (calendar().undated.length) {
+      <section class="month-card" aria-label="Bez dokładnej daty">
+        <header class="month-header">
+          <h2>Bez dokładnej daty</h2>
+          <span class="month-count">{{ calendar().undated.length }}</span>
+        </header>
+        <ul class="entry-list undated-list">
+          @for (item of calendar().undated; track item.entry.key) {
+            <ng-container
+              [ngTemplateOutlet]="entryTemplate"
+              [ngTemplateOutletContext]="{ $implicit: item.entry, dateLabel: item.dateLabel }"
+            />
+          }
+        </ul>
+      </section>
+    }
+  }
+</div>
+
+<ng-template #entryTemplate let-entry let-dateLabel="dateLabel">
+  <li class="entry" [attr.data-kind]="entry.kind">
+    <div class="entry-cover">
+      @if (entry.coverUrl) {
+        <img [src]="entry.coverUrl" [alt]="'Okładka gry ' + entry.title" loading="lazy" />
+      } @else {
+        <i class="pi" [class.pi-box]="entry.kind === 'physical'" [class.pi-image]="entry.kind === 'game'" aria-hidden="true"></i>
+      }
+    </div>
+
+    <div class="entry-body">
+      <div class="entry-title-row">
+        <h3 class="entry-title">{{ entry.title }}</h3>
+        @if (dateLabel) {
+          <span class="entry-date">{{ dateLabel }}</span>
+        }
+      </div>
+      <div class="entry-tags">
+        <p-tag
+          [value]="entry.platformLabel"
+          [severity]="entry.platform === 'switch2' ? 'danger' : 'secondary'"
+        />
+        @if (entry.kind === 'physical') {
+          <p-tag value="Wydanie pudełkowe" severity="warn" icon="pi pi-box" />
+        } @else {
+          <p-tag value="Premiera" severity="info" />
+          @if (entry.hasPhysicalVersion) {
+            <p-tag value="Wersja pudełkowa" severity="warn" />
+          }
+        }
+        @if (entry.inCollection) {
+          <p-tag value="W kolekcji" severity="success" icon="pi pi-check" />
+        }
+      </div>
+      @if (entry.meta) {
+        <p class="entry-meta">{{ entry.meta }}</p>
+      }
+      @if (entry.note) {
+        <p class="entry-note">{{ entry.note }}</p>
+      }
+    </div>
+
+    <div class="entry-actions">
+      @if (entry.url) {
+        <a
+          class="icon-link"
+          [href]="entry.url"
+          target="_blank"
+          rel="noopener noreferrer"
+          [attr.aria-label]="'Otwórz stronę gry ' + entry.title"
+          pTooltip="Otwórz stronę"
+          tooltipPosition="left"
+        >
+          <i class="pi pi-external-link" aria-hidden="true"></i>
+        </a>
+      }
+      @if (entry.kind === 'game') {
+        <p-button
+          icon="pi pi-box"
+          severity="secondary"
+          [text]="true"
+          pTooltip="Dodaj datę wydania pudełkowego"
+          tooltipPosition="left"
+          [ariaLabel]="'Dodaj wydanie pudełkowe: ' + entry.title"
+          (onClick)="openAddDialog(entry)"
+        />
+      } @else {
+        <p-button
+          icon="pi pi-pencil"
+          severity="secondary"
+          [text]="true"
+          pTooltip="Edytuj"
+          tooltipPosition="left"
+          [ariaLabel]="'Edytuj wydanie pudełkowe: ' + entry.title"
+          (onClick)="openEditDialog(entry)"
+        />
+        <p-button
+          icon="pi pi-trash"
+          severity="danger"
+          [text]="true"
+          pTooltip="Usuń"
+          tooltipPosition="left"
+          [ariaLabel]="'Usuń wydanie pudełkowe: ' + entry.title"
+          (onClick)="confirmRemove(entry)"
+        />
+      }
+    </div>
+  </li>
+</ng-template>
+
+<app-physical-release-dialog
+  [(visible)]="dialogVisible"
+  [initial]="dialogInitial()"
+  [saving]="saving()"
+  (save)="onSave($event)"
+/>

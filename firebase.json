@@ -1,4 +1,7 @@
 {
+  "firestore": {
+    "rules": "firestore.rules"
+  },
   "hosting": {
     "public": "dist/GameVault/browser",
     "ignore": [
@@ -7,6 +10,13 @@
       "**/node_modules/**"
     ],
     "rewrites": [
+      {
+        "source": "/api/releases",
+        "function": {
+          "functionId": "releases",
+          "region": "europe-west1"
+        }
+      },
       {
         "source": "**",
         "function": "ssr"

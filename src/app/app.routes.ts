@@ -33,6 +33,11 @@ export const routes: Routes = [
         loadChildren: () => import('./features/ranking/ranking.routes').then((m) => m.RANKING_ROUTES),
       },
       {
+        path: 'releases',
+        loadChildren: () =>
+          import('./features/releases/releases.routes').then((m) => m.RELEASES_ROUTES),
+      },
+      {
         path: 'wishlist',
         loadChildren: () =>
           import('./features/wishlist/wishlist.routes').then((m) => m.WISHLIST_ROUTES),

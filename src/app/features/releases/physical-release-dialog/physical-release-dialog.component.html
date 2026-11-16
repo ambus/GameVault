@@ -1,0 +1,110 @@
+<p-dialog
+  [header]="isEdit() ? 'Edytuj wydanie pudełkowe' : 'Dodaj wydanie pudełkowe'"
+  [visible]="visible()"
+  (visibleChange)="visible.set($event)"
+  [modal]="true"
+  [draggable]="false"
+  [dismissableMask]="true"
+  [style]="{ width: '32rem', maxWidth: '95vw' }"
+>
+  <form class="release-form" [formGroup]="form" (ngSubmit)="onSubmit()" id="physical-release-form">
+    <div class="form-field">
+      <label for="release-title">Tytuł *</label>
+      <input
+        pInputText
+        id="release-title"
+        formControlName="title"
+        placeholder="np. Professor Layton and the New World of Steam"
+        [class.ng-invalid]="isInvalid('title')"
+        [class.ng-dirty]="isInvalid('title')"
+      />
+      @if (isInvalid('title')) {
+        <small class="p-error">Podaj tytuł gry.</small>
+      }
+    </div>
+
+    <div class="form-row">
+      <div class="form-field">
+        <label for="release-platform">Platforma *</label>
+        <p-select
+          inputId="release-platform"
+          formControlName="platform"
+          [options]="platformOptions"
+          optionLabel="label"
+          optionValue="value"
+          placeholder="Wybierz"
+          appendTo="body"
+          styleClass="w-full"
+          [invalid]="isInvalid('platform')"
+        />
+        @if (isInvalid('platform')) {
+          <small class="p-error">Wybierz platformę.</small>
+        }
+      </div>
+
+      <div class="form-field">
+        <label for="release-date">Data premiery pudełka *</label>
+        <p-datepicker
+          inputId="release-date"
+          formControlName="releaseDate"
+          dateFormat="dd.mm.yy"
+          [showIcon]="true"
+          appendTo="body"
+          styleClass="w-full"
+          [invalid]="isInvalid('releaseDate')"
+        />
+        @if (isInvalid('releaseDate')) {
+          <small class="p-error">Wybierz datę.</small>
+        }
+      </div>
+    </div>
+
+    <div class="form-row">
+      <div class="form-field">
+        <label for="release-edition">Edycja</label>
+        <input
+          pInputText
+          id="release-edition"
+          formControlName="edition"
+          placeholder="np. Standardowa, Kolekcjonerska"
+        />
+      </div>
+
+      <div class="form-field">
+        <label for="release-store">Sklep / wydawca</label>
+        <input pInputText id="release-store" formControlName="store" placeholder="np. Limited Run" />
+      </div>
+    </div>
+
+    <div class="form-field">
+      <label for="release-link">Link</label>
+      <input
+        pInputText
+        id="release-link"
+        formControlName="link"
+        placeholder="https://…"
+        [class.ng-invalid]="isInvalid('link')"
+        [class.ng-dirty]="isInvalid('link')"
+      />
+      @if (isInvalid('link')) {
+        <small class="p-error">Link musi zaczynać się od http:// lub https://</small>
+      }
+    </div>
+
+    <div class="form-field">
+      <label for="release-note">Notatka</label>
+      <textarea pTextarea id="release-note" formControlName="note" rows="2"></textarea>
+    </div>
+  </form>
+
+  <ng-template pTemplate="footer">
+    <p-button label="Anuluj" severity="secondary" [text]="true" (onClick)="close()" />
+    <p-button
+      [label]="isEdit() ? 'Zapisz zmiany' : 'Dodaj'"
+      icon="pi pi-check"
+      type="submit"
+      form="physical-release-form"
+      [loading]="saving()"
+    />
+  </ng-template>
+</p-dialog>
