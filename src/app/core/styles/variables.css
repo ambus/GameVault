@@ -43,5 +43,8 @@
   --color-release-alert: #fbbf24;
   --color-release-alert-bg: rgba(251, 191, 36, 0.1);
   --color-release-alert-border: rgba(251, 191, 36, 0.35);
+  --color-release-watched: #facc15;
+  --color-release-watched-bg: rgba(250, 204, 21, 0.08);
+  --color-release-watched-border: rgba(250, 204, 21, 0.45);
 }
 

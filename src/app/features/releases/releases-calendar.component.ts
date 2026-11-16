@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { SelectButtonModule } from 'primeng/selectbutton';
+import { ToggleSwitchModule } from 'primeng/toggleswitch';
 import { TagModule } from 'primeng/tag';
 import { TooltipModule } from 'primeng/tooltip';
 import { formatDateToIsoDate } from '../../core/utils/date.utils';
@@ -34,6 +35,7 @@ interface Option<T> {
     ButtonModule,
     SelectButtonModule,
     TagModule,
+    ToggleSwitchModule,
     TooltipModule,
     PhysicalReleaseDialogComponent,
   ],
@@ -50,6 +52,8 @@ export class ReleasesCalendarComponent {
   readonly loading = this.store.loading;
   readonly nintendoError = this.store.nintendoError;
   readonly physicalError = this.store.physicalError;
+  readonly watchedError = this.store.watchedError;
+  readonly watchedCount = computed(() => this.store.watched().length);
   readonly fetchedAt = this.store.fetchedAt;
 
   readonly platformOptions: Option<ReleasePlatform | null>[] = [
@@ -66,6 +70,7 @@ export class ReleasesCalendarComponent {
 
   readonly platform = signal<ReleasePlatform | null>(null);
   readonly kind = signal<CalendarEntryKind | null>(null);
+  readonly watchedOnly = signal(false);
 
   readonly dialogVisible = signal(false);
   readonly dialogInitial = signal<Partial<PhysicalRelease> | null>(null);
@@ -78,7 +83,12 @@ export class ReleasesCalendarComponent {
   );
 
   private readonly entries = computed(() =>
-    toCalendarEntries(this.store.nintendoItems(), this.store.physicalReleases(), this.ownedTitles()),
+    toCalendarEntries(
+      this.store.nintendoItems(),
+      this.store.physicalReleases(),
+      this.ownedTitles(),
+      this.store.watchedKeys(),
+    ),
   );
 
   readonly calendar = computed(() =>
@@ -86,6 +96,7 @@ export class ReleasesCalendarComponent {
       filterEntries(this.entries(), {
         platform: this.platform(),
         kind: this.kind(),
+        watchedOnly: this.watchedOnly(),
         query: this.gamesStore.query(),
         today: this.today,
       }),
@@ -114,6 +125,24 @@ export class ReleasesCalendarComponent {
 
   setKind(value: CalendarEntryKind | null): void {
     this.kind.set(value ?? null);
+  }
+
+  async toggleWatch(entry: CalendarEntry): Promise<void> {
+    try {
+      const isWatched = await this.store.toggleWatch(entry);
+      this.messageService.add({
+        severity: 'info',
+        summary: isWatched ? 'Obserwujesz' : 'Nie obserwujesz',
+        detail: entry.title,
+        life: 2000,
+      });
+    } catch {
+      this.messageService.add({
+        severity: 'error',
+        summary: 'Błąd',
+        detail: 'Nie udało się zapisać obserwowania gry.',
+      });
+    }
   }
 
   openAddDialog(entry?: CalendarEntry): void {

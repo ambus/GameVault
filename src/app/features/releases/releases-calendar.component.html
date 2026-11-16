@@ -57,6 +57,16 @@
         ariaLabelledBy="kind-filter-label"
       />
     </div>
+    <div class="filter-field">
+      <label class="filter-label" for="watched-only">
+        Tylko obserwowane ({{ watchedCount() }})
+      </label>
+      <p-toggleswitch
+        inputId="watched-only"
+        [ngModel]="watchedOnly()"
+        (ngModelChange)="watchedOnly.set($event)"
+      />
+    </div>
   </section>
 
   @if (nintendoError(); as error) {
@@ -66,7 +76,13 @@
       <p-button label="Spróbuj ponownie" size="small" [text]="true" (onClick)="reload()" />
     </div>
   }
-  @if (physicalError(); as error) {
+  @if (watchedError(); as error) {
+    <div class="alert" role="alert">
+      <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+      <span>{{ error }}</span>
+    </div>
+  }
+    @if (physicalError(); as error) {
     <div class="alert" role="alert">
       <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
       <span>{{ error }}</span>
@@ -76,7 +92,13 @@
   @if (loading() && !calendar().total) {
     <p class="empty-state">Wczytywanie premier…</p>
   } @else if (!calendar().total) {
-    <p class="empty-state">Brak nadchodzących premier dla wybranych filtrów.</p>
+    <p class="empty-state">
+      @if (watchedOnly()) {
+        Brak nadchodzących premier wśród obserwowanych gier. Oznacz gry gwiazdką, aby je obserwować.
+      } @else {
+        Brak nadchodzących premier dla wybranych filtrów.
+      }
+    </p>
   } @else {
     @for (month of calendar().months; track month.key) {
       <section class="month-card" [attr.aria-label]="month.label">
@@ -126,7 +148,7 @@
 </div>
 
 <ng-template #entryTemplate let-entry let-dateLabel="dateLabel">
-  <li class="entry" [attr.data-kind]="entry.kind">
+  <li class="entry" [attr.data-kind]="entry.kind" [class.is-watched]="entry.isWatched">
     <div class="entry-cover">
       @if (entry.coverUrl) {
         <img [src]="entry.coverUrl" [alt]="'Okładka gry ' + entry.title" loading="lazy" />
@@ -155,6 +177,9 @@
             <p-tag value="Wersja pudełkowa" severity="warn" />
           }
         }
+        @if (entry.isWatched) {
+          <p-tag value="Obserwowana" icon="pi pi-star-fill" styleClass="watched-tag" />
+        }
         @if (entry.inCollection) {
           <p-tag value="W kolekcji" severity="success" icon="pi pi-check" />
         }
@@ -168,6 +193,18 @@
     </div>
 
     <div class="entry-actions">
+      <p-button
+        [icon]="entry.isWatched ? 'pi pi-star-fill' : 'pi pi-star'"
+        severity="secondary"
+        [text]="true"
+        styleClass="watch-button"
+        [class.is-active]="entry.isWatched"
+        [pTooltip]="entry.isWatched ? 'Przestań obserwować' : 'Obserwuj'"
+        tooltipPosition="left"
+        [ariaLabel]="(entry.isWatched ? 'Przestań obserwować: ' : 'Obserwuj: ') + entry.title"
+        [attr.aria-pressed]="entry.isWatched"
+        (onClick)="toggleWatch(entry)"
+      />
       @if (entry.url) {
         <a
           class="icon-link"

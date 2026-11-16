@@ -37,6 +37,14 @@ export interface PhysicalRelease {
 
 export type PhysicalReleaseDraft = Omit<PhysicalRelease, 'id'>;
 
+/** Obserwowana gra (Firestore, kolekcja `watchedReleases`, ID dokumentu = `watchKey`). */
+export interface WatchedRelease {
+  watchKey: string;
+  title: string;
+  platform: ReleasePlatform;
+  createdAt: string;
+}
+
 export interface CalendarEntry {
   key: string;
   kind: CalendarEntryKind;
@@ -57,6 +65,9 @@ export interface CalendarEntry {
   nintendoId?: string;
   physicalReleaseId?: string;
   inCollection: boolean;
+  /** Klucz obserwacji: ID gry z Nintendo (wspólny z jej wydaniami pudełkowymi) lub klucz pozycji. */
+  watchKey: string;
+  isWatched: boolean;
 }
 
 export interface CalendarDay {
@@ -88,6 +99,7 @@ export interface CalendarView {
 export interface CalendarFilters {
   platform: ReleasePlatform | null;
   kind: CalendarEntryKind | null;
+  watchedOnly: boolean;
   query: string;
   today: string;
 }

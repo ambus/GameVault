@@ -39,6 +39,11 @@ export function normalizeTitle(title: string): string {
     .trim();
 }
 
+// Pudełko powiązane z premierą Nintendo dzieli z nią obserwację
+function getPhysicalWatchKey(release: PhysicalRelease): string {
+  return release.nintendoId ?? `physical-${release.id}`;
+}
+
 function joinMeta(parts: (string | undefined)[]): string | undefined {
   const meta = parts.filter((part): part is string => Boolean(part?.trim())).join(' · ');
   return meta || undefined;
@@ -48,6 +53,7 @@ export function toCalendarEntries(
   nintendoItems: NintendoReleaseItem[],
   physicalReleases: PhysicalRelease[],
   ownedTitles: ReadonlySet<string>,
+  watchedKeys: ReadonlySet<string> = new Set(),
 ): CalendarEntry[] {
   const games = nintendoItems.map(
     (item): CalendarEntry => ({
@@ -65,6 +71,8 @@ export function toCalendarEntries(
       meta: joinMeta([item.publisher]),
       nintendoId: item.id,
       inCollection: ownedTitles.has(normalizeTitle(item.title)),
+      watchKey: item.id,
+      isWatched: watchedKeys.has(item.id),
     }),
   );
 
@@ -89,6 +97,8 @@ export function toCalendarEntries(
       nintendoId: release.nintendoId,
       physicalReleaseId: release.id,
       inCollection: ownedTitles.has(normalizeTitle(release.title)),
+      watchKey: getPhysicalWatchKey(release),
+      isWatched: watchedKeys.has(getPhysicalWatchKey(release)),
     }),
   );
 
@@ -104,8 +114,9 @@ export function filterEntries(entries: CalendarEntry[], filters: CalendarFilters
       !filters.kind ||
       (filters.kind === 'physical' ? entry.hasPhysicalVersion : entry.kind === filters.kind);
     const matchesQuery = !query || normalizeTitle(entry.title).includes(query);
+    const matchesWatched = !filters.watchedOnly || entry.isWatched;
     const isUpcoming = entry.releaseDate >= filters.today;
-    return matchesPlatform && matchesKind && matchesQuery && isUpcoming;
+    return matchesPlatform && matchesKind && matchesQuery && matchesWatched && isUpcoming;
   });
 }
 

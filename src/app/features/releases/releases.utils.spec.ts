@@ -41,7 +41,13 @@ const physicalReleases: PhysicalRelease[] = [
   },
 ];
 
-const baseFilters: CalendarFilters = { platform: null, kind: null, query: '', today: '2026-11-15' };
+const baseFilters: CalendarFilters = {
+  platform: null,
+  kind: null,
+  watchedOnly: false,
+  query: '',
+  today: '2026-11-15',
+};
 
 describe('releases.utils', () => {
   it('getDatePrecision rozpoznaje zaślepki dat Nintendo', () => {
@@ -104,6 +110,52 @@ describe('releases.utils', () => {
 
       // Assert
       expect(keys).toEqual(['nintendo-eu-1', 'physical-abc']);
+    });
+  });
+
+  describe('obserwowanie', () => {
+    it('pudełko powiązane z premierą dzieli z nią obserwację', () => {
+      // Act
+      const entries = toCalendarEntries(
+        nintendoItems,
+        physicalReleases,
+        new Set(),
+        new Set(['nintendo-eu-1']),
+      );
+      const watched = entries.filter((entry) => entry.isWatched).map((entry) => entry.key);
+
+      // Assert
+      expect(watched).toEqual(['nintendo-eu-1', 'physical-abc']);
+    });
+
+    it('pudełko bez powiązania z Nintendo ma własny klucz obserwacji', () => {
+      // Arrange
+      const standalone: PhysicalRelease = {
+        id: 'xyz',
+        title: 'Indie Box',
+        platform: 'switch',
+        releaseDate: '2026-12-01',
+      };
+
+      // Act
+      const [entry] = toCalendarEntries([], [standalone], new Set(), new Set(['physical-xyz']));
+
+      // Assert
+      expect(entry.watchKey).toBe('physical-xyz');
+      expect(entry.isWatched).toBe(true);
+    });
+
+    it('filtr "Tylko obserwowane" zostawia wyłącznie obserwowane pozycje', () => {
+      // Arrange
+      const entries = toCalendarEntries(nintendoItems, [], new Set(), new Set(['nintendo-eu-2']));
+
+      // Act
+      const keys = filterEntries(entries, { ...baseFilters, watchedOnly: true }).map(
+        (entry) => entry.key,
+      );
+
+      // Assert
+      expect(keys).toEqual(['nintendo-eu-2']);
     });
   });
 
