@@ -53,6 +53,7 @@ export class ReleasesCalendarComponent {
   readonly nintendoError = this.store.nintendoError;
   readonly physicalError = this.store.physicalError;
   readonly watchedError = this.store.watchedError;
+  readonly storeError = this.store.storeError;
   readonly watchedCount = computed(() => this.store.watched().length);
   readonly fetchedAt = this.store.fetchedAt;
 
@@ -88,6 +89,7 @@ export class ReleasesCalendarComponent {
       this.store.physicalReleases(),
       this.ownedTitles(),
       this.store.watchedKeys(),
+      this.store.storeItems(),
     ),
   );
 
@@ -104,15 +106,17 @@ export class ReleasesCalendarComponent {
     ),
   );
 
-  readonly fetchedAtLabel = computed(() => {
-    const fetchedAt = this.fetchedAt();
-    return fetchedAt
-      ? new Date(fetchedAt).toLocaleString('pl-PL', { dateStyle: 'medium', timeStyle: 'short' })
-      : null;
-  });
+  readonly fetchedAtLabel = computed(() => this.formatFetchedAt(this.fetchedAt()));
+  readonly storeFetchedAtLabel = computed(() => this.formatFetchedAt(this.store.storeFetchedAt()));
 
   constructor() {
     void this.store.load();
+  }
+
+  private formatFetchedAt(fetchedAt: string | null): string | null {
+    return fetchedAt
+      ? new Date(fetchedAt).toLocaleString('pl-PL', { dateStyle: 'medium', timeStyle: 'short' })
+      : null;
   }
 
   reload(): void {

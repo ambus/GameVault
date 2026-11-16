@@ -1,8 +1,17 @@
 import { setGlobalOptions } from 'firebase-functions/v2';
 import { onRequest } from 'firebase-functions/v2/https';
+import { onSchedule } from 'firebase-functions/v2/scheduler';
+import { initializeApp } from 'firebase-admin/app';
+import { getFirestore } from 'firebase-admin/firestore';
 import * as fs from 'fs';
 import * as path from 'path';
 import * as url from 'url';
+import {
+  StoreId,
+  StoreReleaseItem,
+  fetchPerfectBlueReleases,
+  fetchUltimaReleases,
+} from './store-releases';
 
 // Set global options for all functions
 setGlobalOptions({
@@ -238,5 +247,82 @@ export const releases = onRequest(
       }
       res.status(502).json({ error: 'Nie udało się pobrać danych o premierach.' });
     }
+  }
+);
+
+
+/**
+ * Raz dziennie pobiera kalendarze premier sklepów (Perfect Blue, Ultima) i zapisuje
+ * wydania pudełkowe na Switch / Switch 2 w dokumencie `storeReleases/latest`.
+ * Gdy któryś sklep zawiedzie, zostają jego pozycje z poprzedniego udanego pobrania.
+ */
+initializeApp();
+
+const STORE_FETCHERS: Record<StoreId, (today: string) => Promise<StoreReleaseItem[]>> = {
+  perfectblue: fetchPerfectBlueReleases,
+  ultima: fetchUltimaReleases,
+};
+
+interface StoreReleasesDoc {
+  fetchedAt: string;
+  items: StoreReleaseItem[];
+  sources: Record<string, { ok: boolean; count: number; fetchedAt?: string; error?: string }>;
+}
+
+// Firestore nie przyjmuje `undefined`
+function withoutUndefined(item: StoreReleaseItem): StoreReleaseItem {
+  return Object.fromEntries(
+    Object.entries(item).filter(([, value]) => value !== undefined),
+  ) as unknown as StoreReleaseItem;
+}
+
+export const syncStoreReleases = onSchedule(
+  {
+    schedule: 'every day 05:00',
+    timeZone: 'Europe/Warsaw',
+    region: 'europe-west1',
+    memory: '256MiB',
+    timeoutSeconds: 300,
+    retryCount: 1,
+  },
+  async () => {
+    const docRef = getFirestore().doc('storeReleases/latest');
+    const previous = (await docRef.get()).data() as StoreReleasesDoc | undefined;
+    const now = new Date();
+    const today = now.toISOString().slice(0, 10);
+
+    const items: StoreReleaseItem[] = [];
+    const sources: StoreReleasesDoc['sources'] = {};
+    for (const [store, fetchReleases] of Object.entries(STORE_FETCHERS) as [StoreId, (typeof STORE_FETCHERS)[StoreId]][]) {
+      try {
+        const storeItems = await fetchReleases(today);
+        if (!storeItems.length) {
+          // Kalendarz sklepu nigdy nie jest pusty — najpewniej zmienił się szablon strony
+          throw new Error('Parser nie znalazł żadnych premier');
+        }
+        items.push(...storeItems);
+        sources[store] = { ok: true, count: storeItems.length, fetchedAt: now.toISOString() };
+      } catch (error) {
+        console.error(`Store releases fetch error (${store}):`, error);
+        const stale = (previous?.items ?? []).filter(
+          (item) => item.store === store && item.releaseDate >= today,
+        );
+        items.push(...stale);
+        sources[store] = {
+          ok: false,
+          count: stale.length,
+          fetchedAt: previous?.sources?.[store]?.fetchedAt,
+          error: error instanceof Error ? error.message : String(error),
+        };
+      }
+    }
+
+    const payload: StoreReleasesDoc = {
+      fetchedAt: now.toISOString(),
+      items: items.map(withoutUndefined),
+      sources: JSON.parse(JSON.stringify(sources)),
+    };
+    await docRef.set(payload);
+    console.log('Store releases synced:', JSON.stringify(payload.sources));
   }
 );

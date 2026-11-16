@@ -1,4 +1,9 @@
-import { CalendarFilters, NintendoReleaseItem, PhysicalRelease } from './releases.types';
+import {
+  CalendarFilters,
+  NintendoReleaseItem,
+  PhysicalRelease,
+  StoreReleaseItem,
+} from './releases.types';
 import {
   buildCalendar,
   filterEntries,
@@ -79,6 +84,61 @@ describe('releases.utils', () => {
       expect(physical?.meta).toBe('Kolekcjonerska · Limited Run');
       expect(physical?.inCollection).toBe(true);
       expect(entries.find((entry) => entry.key === 'nintendo-eu-2')?.inCollection).toBe(false);
+    });
+
+    it('dodaje wydania ze sklepów i łączy je z premierą Nintendo o tym samym tytule', () => {
+      // Arrange
+      const storeItems: StoreReleaseItem[] = [
+        {
+          id: 'ultima-spirit-crossing',
+          store: 'ultima',
+          storeName: 'Ultima',
+          title: 'Spirit Crossing',
+          platform: 'switch2',
+          releaseDate: '2026-12-05',
+          url: 'https://www.ultima.pl/ct/spirit-crossing',
+          price: '189,90 zł',
+        },
+        {
+          id: 'perfectblue-indie',
+          store: 'perfectblue',
+          storeName: 'Perfect Blue',
+          title: 'Indie Collector',
+          platform: 'switch',
+          releaseDate: '2026-12-31',
+          url: 'https://perfectblue.pl/produkt/indie',
+          coverUrl: 'https://example.com/indie.jpg',
+        },
+      ];
+
+      // Act
+      const entries = toCalendarEntries(
+        nintendoItems,
+        [],
+        new Set(),
+        new Set(['nintendo-eu-1']),
+        storeItems,
+      );
+      const linked = entries.find((entry) => entry.key === 'store-ultima-spirit-crossing');
+      const standalone = entries.find((entry) => entry.key === 'store-perfectblue-indie');
+
+      // Assert
+      expect(linked).toMatchObject({
+        kind: 'physical',
+        meta: 'Ultima · 189,90 zł',
+        coverUrl: 'https://example.com/spirit.jpg',
+        nintendoId: 'nintendo-eu-1',
+        watchKey: 'nintendo-eu-1',
+        isWatched: true,
+        precision: 'day',
+      });
+      expect(linked?.physicalReleaseId).toBeUndefined();
+      expect(standalone).toMatchObject({
+        watchKey: 'store-perfectblue-indie',
+        isWatched: false,
+        precision: 'year',
+        coverUrl: 'https://example.com/indie.jpg',
+      });
     });
   });
 

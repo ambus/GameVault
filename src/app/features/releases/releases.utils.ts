@@ -9,6 +9,7 @@ import {
   NintendoReleaseItem,
   PLATFORM_LABELS,
   PhysicalRelease,
+  StoreReleaseItem,
   UndatedEntry,
 } from './releases.types';
 
@@ -54,6 +55,7 @@ export function toCalendarEntries(
   physicalReleases: PhysicalRelease[],
   ownedTitles: ReadonlySet<string>,
   watchedKeys: ReadonlySet<string> = new Set(),
+  storeItems: StoreReleaseItem[] = [],
 ): CalendarEntry[] {
   const games = nintendoItems.map(
     (item): CalendarEntry => ({
@@ -102,7 +104,36 @@ export function toCalendarEntries(
     }),
   );
 
-  return [...games, ...physical];
+  // Pozycję ze sklepu łączymy z premierą Nintendo o tym samym tytule (wspólna obserwacja, okładka)
+  const nintendoByTitle = new Map(
+    nintendoItems.map((item) => [`${item.platform}|${normalizeTitle(item.title)}`, item]),
+  );
+
+  const fromStores = storeItems.map((item): CalendarEntry => {
+    const nintendoItem = nintendoByTitle.get(`${item.platform}|${normalizeTitle(item.title)}`);
+    const watchKey = nintendoItem?.id ?? `store-${item.id}`;
+    return {
+      key: `store-${item.id}`,
+      kind: 'physical',
+      title: item.title,
+      platform: item.platform,
+      platformLabel: PLATFORM_LABELS[item.platform],
+      releaseDate: item.releaseDate,
+      // Sklepy oznaczają nieznany dzień premiery ostatnim dniem roku
+      precision: getDatePrecision(item.releaseDate),
+      coverUrl: item.coverUrl ?? nintendoItem?.coverUrl,
+      url: item.url,
+      hasPhysicalVersion: true,
+      store: item.storeName,
+      meta: joinMeta([item.storeName, item.price]),
+      nintendoId: nintendoItem?.id,
+      inCollection: ownedTitles.has(normalizeTitle(item.title)),
+      watchKey,
+      isWatched: watchedKeys.has(watchKey),
+    };
+  });
+
+  return [...games, ...physical, ...fromStores];
 }
 
 export function filterEntries(entries: CalendarEntry[], filters: CalendarFilters): CalendarEntry[] {

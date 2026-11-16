@@ -6,8 +6,10 @@ import {
   NintendoReleaseItem,
   PhysicalRelease,
   PhysicalReleaseDraft,
+  StoreReleaseItem,
   WatchedRelease,
 } from './releases.types';
+import { StoreReleasesService } from './store-releases.service';
 import { WatchedReleasesService } from './watched-releases.service';
 
 @Injectable({ providedIn: 'root' })
@@ -15,9 +17,12 @@ export class ReleasesStore {
   private readonly api = inject(ReleasesApiService);
   private readonly physicalApi = inject(PhysicalReleasesService);
   private readonly watchedApi = inject(WatchedReleasesService);
+  private readonly storeApi = inject(StoreReleasesService);
 
   readonly nintendoItems = signal<NintendoReleaseItem[]>([]);
   readonly physicalReleases = signal<PhysicalRelease[]>([]);
+  readonly storeItems = signal<StoreReleaseItem[]>([]);
+  readonly storeFetchedAt = signal<string | null>(null);
   readonly watched = signal<WatchedRelease[]>([]);
   readonly watchedKeys = computed(() => new Set(this.watched().map((item) => item.watchKey)));
   readonly fetchedAt = signal<string | null>(null);
@@ -25,6 +30,7 @@ export class ReleasesStore {
   readonly nintendoError = signal<string | null>(null);
   readonly physicalError = signal<string | null>(null);
   readonly watchedError = signal<string | null>(null);
+  readonly storeError = signal<string | null>(null);
 
   private loaded = false;
 
@@ -33,7 +39,7 @@ export class ReleasesStore {
       return;
     }
     this.loading.set(true);
-    await Promise.all([this.loadNintendo(), this.loadPhysical(), this.loadWatched()]);
+    await Promise.all([this.loadNintendo(), this.loadPhysical(), this.loadWatched(), this.loadStores()]);
     this.loaded = true;
     this.loading.set(false);
   }
@@ -100,6 +106,17 @@ export class ReleasesStore {
       this.nintendoError.set(
         error instanceof ReleasesApiError ? error.message : 'Nie udało się pobrać premier gier.',
       );
+    }
+  }
+
+  private async loadStores(): Promise<void> {
+    try {
+      const snapshot = await this.storeApi.getLatest();
+      this.storeItems.set(snapshot?.items ?? []);
+      this.storeFetchedAt.set(snapshot?.fetchedAt || null);
+      this.storeError.set(null);
+    } catch {
+      this.storeError.set('Nie udało się wczytać premier ze sklepów (Perfect Blue, Ultima).');
     }
   }
 

@@ -10,7 +10,11 @@
         @if (fetchedAtLabel(); as label) {
           · aktualizacja {{ label }}
         }
-        · wydania pudełkowe dodajesz ręcznie
+        · wydania pudełkowe: Perfect Blue i Ultima
+        @if (storeFetchedAtLabel(); as label) {
+          (aktualizacja {{ label }})
+        }
+        oraz dodane ręcznie
       </p>
     </div>
     <div class="page-header-actions">
@@ -74,6 +78,12 @@
       <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
       <span>{{ error }} Wyświetlam tylko wydania pudełkowe dodane ręcznie.</span>
       <p-button label="Spróbuj ponownie" size="small" [text]="true" (onClick)="reload()" />
+    </div>
+  }
+  @if (storeError(); as error) {
+    <div class="alert" role="alert">
+      <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+      <span>{{ error }}</span>
     </div>
   }
   @if (watchedError(); as error) {
@@ -228,7 +238,7 @@
           [ariaLabel]="'Dodaj wydanie pudełkowe: ' + entry.title"
           (onClick)="openAddDialog(entry)"
         />
-      } @else {
+      } @else if (entry.physicalReleaseId) {
         <p-button
           icon="pi pi-pencil"
           severity="secondary"

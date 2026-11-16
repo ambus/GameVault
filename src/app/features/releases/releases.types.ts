@@ -37,6 +37,24 @@ export interface PhysicalRelease {
 
 export type PhysicalReleaseDraft = Omit<PhysicalRelease, 'id'>;
 
+/** Wydanie pudełkowe z kalendarza sklepu (Firestore, dokument `storeReleases/latest`). */
+export interface StoreReleaseItem {
+  id: string;
+  store: 'perfectblue' | 'ultima';
+  storeName: string;
+  title: string;
+  platform: ReleasePlatform;
+  releaseDate: string;
+  url: string;
+  coverUrl?: string;
+  price?: string;
+}
+
+export interface StoreReleasesSnapshot {
+  fetchedAt: string;
+  items: StoreReleaseItem[];
+}
+
 /** Obserwowana gra (Firestore, kolekcja `watchedReleases`, ID dokumentu = `watchKey`). */
 export interface WatchedRelease {
   watchKey: string;
