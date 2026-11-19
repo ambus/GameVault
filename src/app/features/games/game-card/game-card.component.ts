@@ -4,7 +4,7 @@ import { SkeletonModule } from 'primeng/skeleton';
 import { Tooltip } from 'primeng/tooltip';
 import { formatDisplayDate } from '../../../core/utils/date.utils';
 import { resolveImageUrl } from '../../../core/utils/image.utils';
-import { Game } from '../games.types';
+import { Game, isDlc } from '../games.types';
 
 @Component({
   selector: 'app-game-card',
@@ -15,7 +15,18 @@ import { Game } from '../games.types';
 })
 export class GameCardComponent {
   game = input<Game | null>(null);
+  /** Nazwa gry głównej (tylko dla DLC) */
+  parentGameName = input<string | null>(null);
+  /** Liczba DLC podpiętych do gry */
+  dlcCount = input(0);
   cardClick = output<Game>();
+
+  readonly isDlc = computed(() => isDlc(this.game()));
+
+  readonly dlcCountLabel = computed(() => {
+    const count = this.dlcCount();
+    return count === 1 ? '1 DLC' : `${count} DLC`;
+  });
 
   readonly isCompleted = computed(() => {
     const game = this.game();
@@ -26,6 +37,9 @@ export class GameCardComponent {
   readonly cardClasses = computed(() => {
     const game = this.game();
     const classes = ['game-card'];
+    if (this.isDlc()) {
+      classes.push('dlc');
+    }
     if (game?.isBorrowedFrom) {
       classes.push('borrowed-from');
     }

@@ -28,6 +28,8 @@ export class GamesListComponent {
   gameSelected = output<Game>();
 
   readonly loading = computed(() => this.store.loading());
+  readonly gamesById = this.store.gamesById;
+  readonly dlcsByParentId = this.store.dlcsByParentId;
 
   readonly displayedGames = computed(() => {
     // Zawsze używamy filteredGames z store, który uwzględnia filtry i wyszukiwanie

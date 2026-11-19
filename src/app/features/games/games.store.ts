@@ -1,7 +1,24 @@
 import { Injectable, Signal, computed, effect, inject, signal } from '@angular/core';
+import { forkJoin, of, switchMap } from 'rxjs';
 import { parseIsoDateToLocalDate } from '../../core/utils/date.utils';
 import { GamesService } from './games.service';
-import { Game } from './games.types';
+import { Game, GameType, isDlc } from './games.types';
+
+export interface GamesFilters {
+  type?: GameType;
+  genre?: string;
+  platform?: string;
+  rating?: number;
+  isBorrowed?: boolean;
+  isBorrowedFrom?: boolean;
+  status?: string;
+  tags?: string[];
+}
+
+export interface ParentGameOption {
+  label: string;
+  value: string;
+}
 
 @Injectable({ providedIn: 'root' })
 export class GamesStore {
@@ -11,15 +28,7 @@ export class GamesStore {
   readonly loading = signal(false);
   readonly selectedId = signal<string | null>(null);
   readonly query = signal('');
-  readonly filters = signal<{
-    genre?: string;
-    platform?: string;
-    rating?: number;
-    isBorrowed?: boolean;
-    isBorrowedFrom?: boolean;
-    status?: string;
-    tags?: string[];
-  }>({});
+  readonly filters = signal<GamesFilters>({});
   readonly sortBy = signal<{ field: string; direction: 'asc' | 'desc' }>({
     field: 'purchaseDate',
     direction: 'desc',
@@ -30,13 +39,49 @@ export class GamesStore {
     return this.games().find((g) => g.id === id) ?? null;
   });
 
+  readonly gamesById: Signal<Map<string, Game>> = computed(
+    () => new Map(this.games().map((game) => [game.id, game])),
+  );
+
+  /** DLC pogrupowane po id gry głównej, posortowane po nazwie */
+  readonly dlcsByParentId: Signal<Map<string, Game[]>> = computed(() => {
+    const map = new Map<string, Game[]>();
+    for (const game of this.games()) {
+      if (!isDlc(game) || !game.parentGameId) continue;
+      map.set(game.parentGameId, [...(map.get(game.parentGameId) ?? []), game]);
+    }
+    for (const [parentId, dlcs] of map) {
+      map.set(
+        parentId,
+        [...dlcs].sort((a, b) => String(a.name ?? '').localeCompare(String(b.name ?? ''))),
+      );
+    }
+    return map;
+  });
+
+  /** Gry, do których można podpiąć DLC (bez samych DLC) */
+  readonly parentGameOptions: Signal<ParentGameOption[]> = computed(() =>
+    this.games()
+      .filter((game) => !isDlc(game))
+      .map((game) => ({
+        label: game.platform ? `${game.name ?? ''} (${game.platform})` : String(game.name ?? ''),
+        value: game.id,
+      }))
+      .sort((a, b) => a.label.localeCompare(b.label)),
+  );
+
   readonly filteredGames: Signal<Game[]> = computed(() => {
     const q = this.query().toLowerCase();
-    const { genre, platform, rating, isBorrowed, isBorrowedFrom, status, tags } = this.filters();
+    const { type, genre, platform, rating, isBorrowed, isBorrowedFrom, status, tags } =
+      this.filters();
     const { field, direction } = this.sortBy();
+    const gamesById = this.gamesById();
 
     const filtered = this.games().filter((g) => {
       const name = String(g['name'] ?? '').toLowerCase();
+      const parentName = g.parentGameId
+        ? String(gamesById.get(g.parentGameId)?.name ?? '').toLowerCase()
+        : '';
       const description = String(g['description'] ?? '').toLowerCase();
       const gameGenre = String(g['genre'] ?? '').toLowerCase();
       const gamePlatform = String(g['platform'] ?? '');
@@ -49,7 +94,12 @@ export class GamesStore {
       const gameTags = this.getGameTags(g['tags']);
 
       const matchesText =
-        !q || name.includes(q) || description.includes(q) || gameGenre.includes(q);
+        !q ||
+        name.includes(q) ||
+        description.includes(q) ||
+        gameGenre.includes(q) ||
+        (parentName !== '' && parentName.includes(q));
+      const matchesType = !type || (type === 'dlc') === isDlc(g);
       const matchesGenre = !genre || gameGenre === genre.toLowerCase();
       const matchesPlatform = !platform || gamePlatform.toLowerCase() === platform.toLowerCase();
       const matchesRating = rating === undefined || (gameRating !== null && gameRating >= rating);
@@ -66,6 +116,7 @@ export class GamesStore {
 
       return (
         matchesText &&
+        matchesType &&
         matchesGenre &&
         matchesPlatform &&
         matchesRating &&
@@ -203,15 +254,7 @@ export class GamesStore {
     this.query.set(query);
   }
 
-  setFilters(filters: {
-    genre?: string;
-    platform?: string;
-    rating?: number;
-    isBorrowed?: boolean;
-    isBorrowedFrom?: boolean;
-    status?: string;
-    tags?: string[];
-  }): void {
+  setFilters(filters: GamesFilters): void {
     this.filters.set(filters);
   }
 
@@ -234,7 +277,15 @@ export class GamesStore {
     }
   }
 
+  /**
+   * Usuwa grę. DLC podpięte do usuwanej gry nie są usuwane — zostają odpięte od gry głównej.
+   */
   remove(id: string): void {
-    this.api.delete(id).subscribe(() => this.loadGames());
+    const dlcs = this.dlcsByParentId().get(id) ?? [];
+    const unlinkDlcs$ = dlcs.length
+      ? forkJoin(dlcs.map((dlc) => this.api.update(dlc.id, { parentGameId: null })))
+      : of([]);
+
+    unlinkDlcs$.pipe(switchMap(() => this.api.delete(id))).subscribe(() => this.loadGames());
   }
 }

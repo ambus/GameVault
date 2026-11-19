@@ -28,6 +28,17 @@
     <div class="section-label">Filtry</div>
     <div class="filters-row">
       <p-select
+        [options]="typeOptions"
+        [(ngModel)]="selectedTypeValue"
+        (ngModelChange)="onTypeChange($event)"
+        placeholder="Rodzaj"
+        [showClear]="true"
+        optionLabel="label"
+        optionValue="value"
+        styleClass="filter-dropdown"
+      ></p-select>
+
+      <p-select
         [options]="genreOptions"
         [(ngModel)]="selectedGenreValue"
         (ngModelChange)="onGenreChange($event)"

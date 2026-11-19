@@ -7,6 +7,7 @@ import { SelectButtonModule } from 'primeng/selectbutton';
 import { TableModule } from 'primeng/table';
 import { resolveImageUrl } from '../../core/utils/image.utils';
 import { GamesStore } from '../games/games.store';
+import { isDlc } from '../games/games.types';
 import { GAME_FORM_FIELDS } from '../games/schema/games-form.schema';
 import {
   RankedGame,
@@ -40,6 +41,8 @@ const PODIUM_SIZE = 3;
 })
 export class RankingComponent {
   private readonly store = inject(GamesStore);
+  // Ranking obejmuje tylko gry — DLC są pomijane
+  private readonly games = computed(() => this.store.games().filter((game) => !isDlc(game)));
 
   readonly loading = this.store.loading;
 
@@ -70,7 +73,7 @@ export class RankingComponent {
   readonly genre = signal<string | null>(null);
 
   readonly availableYears = computed(() =>
-    getAvailableYears(this.store.games(), this.dateField()),
+    getAvailableYears(this.games(), this.dateField()),
   );
 
   readonly yearOptions = computed<Option<number>[]>(() =>
@@ -86,12 +89,12 @@ export class RankingComponent {
 
   readonly platformOptions = computed<Option<string | null>[]>(() => [
     { label: 'Wszystkie platformy', value: null },
-    ...getUniqueValues(this.store.games(), 'platform').map((value) => ({ label: value, value })),
+    ...getUniqueValues(this.games(), 'platform').map((value) => ({ label: value, value })),
   ]);
 
   readonly genreOptions = computed<Option<string | null>[]>(() => [
     { label: 'Wszystkie gatunki', value: null },
-    ...getUniqueValues(this.store.games(), 'genre').map((value) => ({ label: value, value })),
+    ...getUniqueValues(this.games(), 'genre').map((value) => ({ label: value, value })),
   ]);
 
   readonly filters = computed<RankingFilters>(() => {
@@ -107,7 +110,7 @@ export class RankingComponent {
     };
   });
 
-  readonly ranking = computed(() => buildRanking(this.store.games(), this.filters()));
+  readonly ranking = computed(() => buildRanking(this.games(), this.filters()));
 
   readonly rows = computed<RankingRow[]>(() =>
     this.ranking().ranked.map((entry) => {

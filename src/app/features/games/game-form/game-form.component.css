@@ -115,3 +115,150 @@
 .w-full {
   width: 100%;
 }
+
+/* DLC — link do gry głównej */
+.parent-game-link {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--color-dlc-border);
+  border-left: 4px solid var(--color-dlc);
+  border-radius: 8px;
+  background-color: var(--color-dlc-bg);
+  color: var(--color-card-text);
+  text-decoration: none;
+  transition: background-color 0.2s ease;
+}
+
+.parent-game-link:hover {
+  background-color: var(--color-dlc-hover-bg);
+}
+
+.parent-game-label {
+  color: var(--color-rank-muted-text);
+}
+
+.parent-game-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:host ::ng-deep .dlc-tag {
+  background-color: var(--color-dlc);
+  color: var(--color-dlc-text);
+}
+
+/* DLC — lista na stronie gry głównej */
+:host ::ng-deep .dlc-section {
+  margin-top: 1.5rem;
+  border-left: 4px solid var(--color-dlc);
+}
+
+.dlc-section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.dlc-section-title {
+  margin: 0;
+  font-size: 1.1rem;
+  color: var(--color-card-text);
+}
+
+.dlc-section-count {
+  color: var(--color-rank-muted-text);
+  font-weight: 400;
+}
+
+.dlc-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.dlc-item {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.5rem;
+  border: 1px solid var(--color-card-border);
+  border-radius: 6px;
+  background-color: var(--color-dlc-bg);
+  color: var(--color-card-text);
+  text-decoration: none;
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.dlc-item:hover {
+  background-color: var(--color-dlc-hover-bg);
+  border-color: var(--color-dlc-border);
+}
+
+.dlc-cover {
+  flex-shrink: 0;
+  width: 48px;
+  height: 48px;
+  border-radius: 4px;
+  object-fit: cover;
+}
+
+.dlc-cover-placeholder {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--color-rank-subtle-bg);
+  color: var(--color-dlc);
+}
+
+.dlc-details {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.dlc-name {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dlc-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+  font-size: 0.8rem;
+  color: var(--color-rank-muted-text);
+}
+
+.dlc-empty {
+  margin: 0;
+  color: var(--color-rank-muted-text);
+}
+
+.dlc-delete-warning {
+  display: flex;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0.75rem;
+  border: 1px solid var(--color-dlc-border);
+  border-radius: 4px;
+  background-color: var(--color-dlc-bg);
+  color: var(--color-card-text);
+  line-height: 1.4;
+}

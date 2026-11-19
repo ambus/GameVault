@@ -1,9 +1,81 @@
 <div class="game-form">
+  @let parent = parentGame();
+  @if (parent) {
+    <a class="parent-game-link" [routerLink]="['/games', parent.id]">
+      <p-tag value="DLC" styleClass="dlc-tag"></p-tag>
+      <span class="parent-game-label">Gra główna:</span>
+      <strong class="parent-game-name">{{ parent.name }}</strong>
+      <i class="pi pi-arrow-right" aria-hidden="true"></i>
+    </a>
+  }
+
   <app-dynamic-form
-    [fields]="fields"
+    [fields]="fields()"
     [initialValue]="initialValue()"
     (submitted)="onSubmitted($event)"
   ></app-dynamic-form>
+
+  @if (isEditing() && !isEditedGameDlc()) {
+    <p-card styleClass="dlc-section">
+      <div class="dlc-section-header">
+        <h3 class="dlc-section-title">
+          DLC
+          <span class="dlc-section-count">({{ dlcs().length }})</span>
+        </h3>
+        <p-button
+          label="Dodaj DLC"
+          icon="pi pi-plus"
+          size="small"
+          [outlined]="true"
+          (click)="onAddDlc()"
+        ></p-button>
+      </div>
+
+      @if (dlcs().length) {
+        <ul class="dlc-list">
+          @for (dlc of dlcs(); track dlc.id) {
+            <li>
+              <a class="dlc-item" [routerLink]="['/games', dlc.id]">
+                @if (getImageUrl(dlc.coverImage); as coverUrl) {
+                  <img class="dlc-cover" [src]="coverUrl" [alt]="dlc.name" loading="lazy" />
+                } @else {
+                  <span class="dlc-cover dlc-cover-placeholder">
+                    <i class="pi pi-box" aria-hidden="true"></i>
+                  </span>
+                }
+                <span class="dlc-details">
+                  <span class="dlc-name">{{ dlc.name }}</span>
+                  <span class="dlc-meta">
+                    @if (dlc.purchaseDate) {
+                      <span>
+                        {{ dlc.isBorrowedFrom ? 'Pożyczono' : 'Kupiono' }}:
+                        {{ formatDate(dlc.purchaseDate) }}
+                      </span>
+                    }
+                    @if (isCompleted(dlc) && dlc.completionDate) {
+                      <span>Ukończono: {{ formatDate(dlc.completionDate) }}</span>
+                    }
+                    @if (dlc.rating !== null && dlc.rating !== undefined) {
+                      <span>⭐ {{ dlc.rating }}/10</span>
+                    }
+                  </span>
+                </span>
+                @if (dlc.status) {
+                  <p-tag
+                    [value]="getStatusLabel(dlc.status)"
+                    [severity]="isCompleted(dlc) ? 'success' : 'secondary'"
+                    [icon]="isCompleted(dlc) ? 'pi pi-check-circle' : ''"
+                  ></p-tag>
+                }
+              </a>
+            </li>
+          }
+        </ul>
+      } @else {
+        <p class="dlc-empty">Ta gra nie ma jeszcze żadnych DLC.</p>
+      }
+    </p-card>
+  }
 
   <div class="form-actions-container">
     <div class="form-actions">
@@ -31,7 +103,7 @@
   </div>
 
   <p-dialog
-    header="Potwierdź usunięcie gry"
+    [header]="isEditedGameDlc() ? 'Potwierdź usunięcie DLC' : 'Potwierdź usunięcie gry'"
     [visible]="showDeleteDialog()"
     [modal]="true"
     [style]="{ width: '500px' }"
@@ -39,19 +111,26 @@
   >
     <div class="delete-dialog-content">
       <p class="warning-message">
-        Ta operacja jest nieodwracalna. Aby potwierdzić usunięcie, wpisz nazwę gry:
+        Ta operacja jest nieodwracalna. Aby potwierdzić usunięcie, wpisz nazwę:
       </p>
+      @if (dlcs().length) {
+        <p class="dlc-delete-warning">
+          <i class="pi pi-info-circle" aria-hidden="true"></i>
+          Liczba DLC podpiętych do tej gry: {{ dlcs().length }}. Nie zostaną usunięte, ale zostaną
+          odpięte od gry głównej.
+        </p>
+      }
       <p class="game-name-to-delete">
         <strong>{{ gameName() }}</strong>
       </p>
       <form [formGroup]="deleteForm" class="delete-form">
         <div class="form-field">
-          <label for="confirmName">Nazwa gry:</label>
+          <label for="confirmName">Nazwa:</label>
           <input
             pInputText
             id="confirmName"
             formControlName="confirmName"
-            placeholder="Wpisz nazwę gry"
+            placeholder="Wpisz nazwę"
             class="w-full"
             (keyup.enter)="onDelete()"
           />

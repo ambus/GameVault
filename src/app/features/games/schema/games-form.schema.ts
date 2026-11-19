@@ -1,11 +1,37 @@
 import { Validators } from '@angular/forms';
 import { DynamicFieldConfig } from '../../shared/dynamic-form/dynamic-form.types';
 
+export const GAME_TYPE_FIELD_NAME = 'type';
+export const PARENT_GAME_FIELD_NAME = 'parentGameId';
+
 export const GAME_FORM_FIELDS: DynamicFieldConfig[] = [
+  {
+    name: GAME_TYPE_FIELD_NAME,
+    type: 'select',
+    label: 'Rodzaj',
+    options: [
+      { label: 'Gra', value: 'game' },
+      { label: 'DLC', value: 'dlc' },
+    ],
+    validators: [Validators.required],
+  },
+  {
+    // Opcje (lista gier) są uzupełniane dynamicznie w GameFormComponent
+    name: PARENT_GAME_FIELD_NAME,
+    type: 'select',
+    label: 'Gra główna',
+    placeholder: 'Wybierz grę, do której należy DLC',
+    options: [],
+    filter: true,
+    showWhen: {
+      field: GAME_TYPE_FIELD_NAME,
+      value: 'dlc',
+    },
+  },
   {
     name: 'name',
     type: 'text',
-    label: 'Nazwa gry',
+    label: 'Nazwa',
     placeholder: 'Wprowadź nazwę',
     validators: [Validators.required, Validators.minLength(2)],
   },

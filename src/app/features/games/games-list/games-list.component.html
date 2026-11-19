@@ -5,6 +5,8 @@
     @for (game of displayedGames(); track game.id) {
       <app-game-card
         [game]="game"
+        [parentGameName]="game.parentGameId ? (gamesById().get(game.parentGameId)?.name ?? null) : null"
+        [dlcCount]="dlcsByParentId().get(game.id)?.length ?? 0"
         (cardClick)="onRowClick($event)"
       ></app-game-card>
     } @empty {

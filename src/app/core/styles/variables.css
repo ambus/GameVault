@@ -46,5 +46,11 @@
   --color-release-watched: #facc15;
   --color-release-watched-bg: rgba(250, 204, 21, 0.08);
   --color-release-watched-border: rgba(250, 204, 21, 0.45);
-}
 
+  /* Colors - DLC */
+  --color-dlc: #a78bfa;
+  --color-dlc-text: #1e1b4b;
+  --color-dlc-bg: rgba(167, 139, 250, 0.08);
+  --color-dlc-border: rgba(167, 139, 250, 0.55);
+  --color-dlc-hover-bg: rgba(167, 139, 250, 0.14);
+}

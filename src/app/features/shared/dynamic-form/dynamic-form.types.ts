@@ -35,6 +35,7 @@ export interface DynamicFieldConfig {
   label: string;
   placeholder?: string;
   options?: DynamicFieldOption[];
+  filter?: boolean; // Wyszukiwarka w polu select
   validators?: ValidatorFn[];
   min?: number;
   max?: number;

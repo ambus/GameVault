@@ -12,6 +12,7 @@ import { AutoCompleteModule } from 'primeng/autocomplete';
 import { ButtonModule } from 'primeng/button';
 import { SelectModule } from 'primeng/select';
 import { GamesStore } from '../games.store';
+import { GameType } from '../games.types';
 import { GAME_FORM_FIELDS } from '../schema/games-form.schema';
 
 interface FilterOption {
@@ -93,6 +94,8 @@ export class GamesFiltersComponent {
   readonly currentSortBy = computed(() => this.store.sortBy());
 
   // Pobieramy opcje ze schema i dodajemy opcję "Wszystkie"
+  readonly typeOptions = addAllOption(getOptionsFromSchema('type'), 'Gry i DLC');
+
   readonly genreOptions = addAllOption(getOptionsFromSchema('genre'), 'Wszystkie gatunki');
 
   readonly platformOptions = addAllOption(getOptionsFromSchema('platform'), 'Wszystkie platformy');
@@ -109,6 +112,7 @@ export class GamesFiltersComponent {
   private readonly tagSuggestionsSignal = signal<string[]>([]);
 
   // Wartości dla ngModel z p-select (nie signals, bo ngModel wymaga zwykłych właściwości)
+  selectedTypeValue: GameType | null = null;
   selectedGenreValue: string | null = null;
   selectedPlatformValue: string | null = null;
   selectedRatingValue: number | null = null;
@@ -136,6 +140,14 @@ export class GamesFiltersComponent {
 
   constructor() {
     // Synchronizacja wartości z store do właściwości (tylko w jedną stronę)
+    effect(() => {
+      const type = this.currentFilters().type;
+      if (this.selectedTypeValue !== (type ?? null)) {
+        this.selectedTypeValue = type ?? null;
+        this.cdr.markForCheck();
+      }
+    });
+
     effect(() => {
       const genre = this.currentFilters().genre;
       const currentValue = this.selectedGenreValue;
@@ -211,6 +223,20 @@ export class GamesFiltersComponent {
         this.cdr.markForCheck();
       }
     });
+  }
+
+  onTypeChange(type: unknown): void {
+    const typeValue = type as GameType | null | undefined;
+    const newFilters = { ...this.store.filters() };
+
+    if (typeValue === null || typeValue === undefined) {
+      delete newFilters.type;
+    } else {
+      newFilters.type = typeValue;
+    }
+
+    this.store.setFilters(newFilters);
+    this.cdr.markForCheck();
   }
 
   onGenreChange(genre: unknown): void {
@@ -357,6 +383,7 @@ export class GamesFiltersComponent {
   readonly hasActiveFilters = computed(() => {
     const filters = this.currentFilters();
     return !!(
+      filters.type ||
       filters.genre ||
       filters.platform ||
       filters.rating !== undefined ||
