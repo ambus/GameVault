@@ -112,4 +112,4 @@ Jedyne konto ma ID `owner`. E-mail i hasło zmienia się w konsoli Appwrite (pro
 
 ### Migracja z Firebase
 
-`scripts/migrate-to-appwrite.mjs` przeniósł dane z Firestore (projekt `game-vault-66ad9`). Opis i uruchomienie: `scripts/README.md`.
+Dane przeniesiono z Firestore (projekt `game-vault-66ad9`) 10 grudnia 2026. Skrypt migracji (`scripts/migrate-to-appwrite.mjs`) został usunięty po przełączeniu; jest w historii gita, w commicie `2ac152d`.
