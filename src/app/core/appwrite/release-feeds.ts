@@ -2,7 +2,7 @@ import { Models, TablesDB } from 'appwrite';
 import { DATABASE_ID, isAppwriteError } from './rows';
 
 /** Wiersze tabeli `releaseFeeds`, zapisywane przez funkcje synchronizujące premiery. */
-export type ReleaseFeedId = 'nintendo' | 'stores';
+export type ReleaseFeedId = 'nintendo' | 'stores' | 'ports';
 
 export interface ReleaseFeed<Item> {
   fetchedAt: string;

@@ -8,7 +8,7 @@ export interface FunctionContext {
   error: (message: string) => void;
 }
 
-export type ReleaseFeedId = 'nintendo' | 'stores';
+export type ReleaseFeedId = 'nintendo' | 'stores' | 'ports';
 
 export interface ReleaseFeed<Item, Sources = unknown> {
   fetchedAt: string;
@@ -16,7 +16,7 @@ export interface ReleaseFeed<Item, Sources = unknown> {
   sources?: Sources;
 }
 
-const DATABASE_ID = 'main';
+export const DATABASE_ID = 'main';
 const TABLE_ID = 'releaseFeeds';
 
 /** TablesDB z kluczem wykonania funkcji (`x-appwrite-key`, zakresy z `scopes`). */

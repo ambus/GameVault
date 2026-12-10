@@ -23,6 +23,14 @@
           >
             <i class="pi pi-heart"></i>
             <span>Lista życzeń</span>
+            @if (foundPortsCount() > 0) {
+              <p-badge
+                [value]="foundPortsCount()"
+                severity="success"
+                class="menu-badge"
+                [attr.aria-label]="'Gry z wersją na Switcha: ' + foundPortsCount()"
+              />
+            }
           </a>
         </li>
         <li>
@@ -92,6 +100,14 @@
                 >
                   <i class="pi pi-heart"></i>
                   <span>Lista życzeń</span>
+                  @if (foundPortsCount() > 0) {
+                    <p-badge
+                      [value]="foundPortsCount()"
+                      severity="success"
+                      class="menu-badge"
+                      [attr.aria-label]="'Gry z wersją na Switcha: ' + foundPortsCount()"
+                    />
+                  }
                 </a>
               </li>
               <li>

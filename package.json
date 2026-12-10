@@ -8,6 +8,7 @@
     "build:production": "ng build --configuration production",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
+    "test:functions": "vitest run --dir appwrite/functions",
     "lint": "eslint . --ext .ts,.html",
     "appwrite:schema": "cd appwrite && appwrite push settings --force && appwrite push tables --all --force && appwrite push buckets --all --force",
     "appwrite:functions": "node appwrite/functions/sync-releases/build.mjs && cd appwrite && appwrite push functions --all --force",

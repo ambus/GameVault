@@ -75,7 +75,7 @@ npm run lint
 
 ### CI (GitHub Actions)
 
-Plik `.github/workflows/ci.yml` przy każdym pushu i PR uruchamia `npm ci`, `npm run lint`, `npm test -- --watch=false`, `npm run build` i Lighthouse PWA audit (`lhci autorun`). Nie wdraża — wdrożenie robi Appwrite (poniżej).
+Plik `.github/workflows/ci.yml` przy każdym pushu i PR uruchamia `npm ci`, `npm run lint`, `npm test -- --watch=false`, `npm run test:functions`, `npm run build` i Lighthouse PWA audit (`lhci autorun`). Nie wdraża — wdrożenie robi Appwrite (poniżej).
 
 ## Appwrite
 
@@ -96,13 +96,15 @@ Tak jak PRYL i Fundacja: strona `gamevault-web` jest podpięta do repozytorium G
 - `games`, `wishlist` — okładka jako plik w buckecie `covers` (`coverFileId`) albo zewnętrzny adres (`coverUrl`). Aplikacja wyświetla miniatury 480 px (webp) generowane przez Appwrite.
 - Daty (`purchaseDate` itd.) to tekst `YYYY-MM-DD`, nie typ datetime — datetime w Appwrite zapisuje czas w UTC i przesuwałby daty o dzień.
 - `watchedReleases` — `watchKey` z unikalnym indeksem; `physicalReleases` — wydania pudełkowe dodane ręcznie.
-- `releaseFeeds` — wiersze `nintendo` i `stores` zapisywane przez funkcje; aplikacja tylko je czyta.
+- `wishlist.awaitingPort` — gra z zakładki „Czekam na port”: wydana np. na PC, czeka na wersję na Switcha; po przeniesieniu na listę życzeń dostaje `false`.
+- `releaseFeeds` — wiersze `nintendo`, `stores` i `ports` zapisywane przez funkcje; aplikacja tylko je czyta.
 - Uprawnienia tabel i bucketu: tylko `user:owner`. Limit użytkowników projektu = 1, więc rejestracja jest zablokowana.
 
 ### Funkcje (`appwrite/functions/sync-releases`)
 
 - `sync-nintendo-releases` — co 6 godzin pobiera premiery Nintendo Europe do `releaseFeeds/nintendo`.
 - `sync-store-releases` — codziennie o 04:00 UTC (05:00 zimą, 06:00 latem) pobiera kalendarze Perfect Blue i Ultima do `releaseFeeds/stores`; przy błędzie sklepu zostają jego poprzednie pozycje.
+- `check-switch-ports` — co 6 godzin (o :30) szuka w wyszukiwarce Nintendo Europe gier z zakładki „Czekam na port” (także wydanych już na Switcha) i zapisuje wyniki w `releaseFeeds/ports`. Za port uznaje ten sam tytuł albo tytuł z dopiskiem wydania („Ultimate Edition”, „Director's Cut”), nie kontynuacje. Może ją wywołać też konto `owner`: aplikacja robi to po dodaniu gry i przyciskiem „Sprawdź teraz”. Testy dopasowania tytułów: `npm run test:functions`.
 
 Ręczne uruchomienie: `cd appwrite && npx appwrite functions create-execution --function-id sync-nintendo-releases --async`.
 

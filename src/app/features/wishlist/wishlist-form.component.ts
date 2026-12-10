@@ -1,12 +1,22 @@
 import { CommonModule } from '@angular/common';
-import { ChangeDetectionStrategy, Component, viewChild, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, viewChild } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
+import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { ProgressSpinnerModule } from 'primeng/progressspinner';
 import { DynamicFormComponent } from '../shared/dynamic-form/dynamic-form.component';
-import { WISHLIST_FORM_FIELDS } from './schema/wishlist-form.schema';
+import { PORT_WATCH_FORM_FIELDS, WISHLIST_FORM_FIELDS } from './schema/wishlist-form.schema';
 import { WishlistStore } from './wishlist.store';
-import { WishlistItem } from './wishlist.types';
+import { MoveToWishlistDraft, WishlistItem } from './wishlist.types';
+
+/** Gra na liście życzeń, gra czekająca na port albo przenoszenie jej na listę życzeń */
+type WishlistFormMode = 'wishlist' | 'port' | 'moveToWishlist';
+
+const FORM_TITLES: Record<WishlistFormMode, { add: string; edit: string }> = {
+  wishlist: { add: 'Dodaj do listy życzeń', edit: 'Edytuj grę na liście życzeń' },
+  port: { add: 'Dodaj grę czekającą na port', edit: 'Edytuj grę czekającą na port' },
+  moveToWishlist: { add: 'Przenieś na listę życzeń', edit: 'Przenieś na listę życzeń' },
+};
 
 @Component({
   standalone: true,
@@ -15,14 +25,26 @@ import { WishlistItem } from './wishlist.types';
   template: `
     <div class="form-container">
       <div class="form-header">
-        <h2>{{ isEdit() ? 'Edytuj grę na liście życzeń' : 'Dodaj do listy życzeń' }}</h2>
+        <h2>{{ title() }}</h2>
         <p-button
           icon="pi pi-times"
           [text]="true"
           severity="secondary"
+          ariaLabel="Zamknij"
           (click)="onCancel()"
         ></p-button>
       </div>
+
+      @if (mode() === 'port') {
+        <p class="form-hint">
+          Aplikacja szuka tej gry w eShopie Nintendo (Europa) i pokaże, gdy pojawi się jej wersja
+          na Switcha lub Switcha 2.
+        </p>
+      } @else if (mode() === 'moveToWishlist') {
+        <p class="form-hint">
+          Platforma, data premiery i link pochodzą z eShopu. Sprawdź je przed zapisaniem.
+        </p>
+      }
 
       @if (loading()) {
         <div class="loading-overlay">
@@ -32,7 +54,7 @@ import { WishlistItem } from './wishlist.types';
 
       <app-dynamic-form
         #dynamicForm
-        [fields]="fields"
+        [fields]="fields()"
         [initialValue]="$any(initialData())"
         (submitted)="onSubmit($event)"
         (formCancel)="onCancel()"
@@ -75,6 +97,11 @@ import { WishlistItem } from './wishlist.types';
         font-size: 1.5rem;
         color: var(--text-color);
       }
+      .form-hint {
+        margin: -1.25rem 0 1.5rem;
+        font-size: 0.875rem;
+        color: var(--text-color-secondary);
+      }
       .loading-overlay {
         display: flex;
         justify-content: center;
@@ -96,22 +123,45 @@ export class WishlistFormComponent {
   private readonly store = inject(WishlistStore);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
+  private readonly messageService = inject(MessageService);
 
   dynamicForm = viewChild.required(DynamicFormComponent);
 
-  fields = WISHLIST_FORM_FIELDS;
+  private readonly id: string | undefined = this.route.snapshot.params['id'];
+  /** Wartości z eShopu, gdy gra czekająca na port przechodzi na listę życzeń */
+  private readonly moveDraft: MoveToWishlistDraft | null = this.id
+    ? (this.router.currentNavigation()?.extras.state?.['moveToWishlist'] ?? null)
+    : null;
+
+  readonly isEdit = !!this.id;
   loading = this.store.loading;
 
-  isEdit = () => !!this.route.snapshot.params['id'];
-  initialData = () => this.store.selectedItem();
+  readonly mode = computed<WishlistFormMode>(() => {
+    if (this.moveDraft) {
+      return 'moveToWishlist';
+    }
+    if (this.route.snapshot.data['awaitingPort'] === true) {
+      return 'port';
+    }
+    return this.store.selectedItem()?.awaitingPort ? 'port' : 'wishlist';
+  });
+
+  readonly fields = computed(() =>
+    this.mode() === 'port' ? PORT_WATCH_FORM_FIELDS : WISHLIST_FORM_FIELDS,
+  );
+
+  readonly title = computed(() => {
+    const titles = FORM_TITLES[this.mode()];
+    return this.isEdit ? titles.edit : titles.add;
+  });
+
+  readonly initialData = computed(() => {
+    const item = this.store.selectedItem();
+    return item && this.moveDraft ? { ...item, ...this.moveDraft } : item;
+  });
 
   constructor() {
-    const id = this.route.snapshot.params['id'];
-    if (id) {
-      this.store.select(id);
-    } else {
-      this.store.select(null);
-    }
+    this.store.select(this.id ?? null);
   }
 
   onSave(): void {
@@ -119,12 +169,26 @@ export class WishlistFormComponent {
   }
 
   onSubmit(data: Partial<WishlistItem>): void {
-    const id = this.route.snapshot.params['id'];
-    this.store.upsert({ ...data, id } as WishlistItem);
-    this.router.navigate(['/wishlist']);
+    const mode = this.mode();
+    this.store.upsert({ ...data, id: this.id, awaitingPort: mode === 'port' } as WishlistItem);
+
+    if (mode === 'moveToWishlist') {
+      this.messageService.add({
+        severity: 'success',
+        summary: 'Przeniesiono',
+        detail: 'Gra jest teraz na liście życzeń',
+      });
+      this.router.navigate(['/wishlist']);
+    } else {
+      this.navigateBack();
+    }
   }
 
   onCancel(): void {
-    this.router.navigate(['/wishlist']);
+    this.navigateBack();
+  }
+
+  private navigateBack(): void {
+    this.router.navigate(this.mode() === 'wishlist' ? ['/wishlist'] : ['/wishlist', 'ports']);
   }
 }

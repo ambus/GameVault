@@ -80,6 +80,26 @@
                 "rows.write"
             ],
             "path": "functions/sync-releases/dist/sync-store-releases"
+        },
+        {
+            "$id": "check-switch-ports",
+            "name": "check-switch-ports",
+            "runtime": "node-24",
+            "execute": [
+                "user:owner"
+            ],
+            "events": [],
+            "schedule": "30 */6 * * *",
+            "timeout": 60,
+            "enabled": true,
+            "logging": true,
+            "entrypoint": "main.cjs",
+            "commands": "",
+            "scopes": [
+                "rows.read",
+                "rows.write"
+            ],
+            "path": "functions/sync-releases/dist/check-switch-ports"
         }
     ],
     "sites": [
@@ -430,6 +450,13 @@
                     "array": false,
                     "default": null,
                     "encrypt": false
+                },
+                {
+                    "key": "awaitingPort",
+                    "type": "boolean",
+                    "required": false,
+                    "array": false,
+                    "default": null
                 }
             ],
             "indexes": [

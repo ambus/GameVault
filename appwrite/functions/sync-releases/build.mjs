@@ -10,6 +10,7 @@ await rm(new URL('dist', root), { recursive: true, force: true });
 const entries = {
   'sync-nintendo-releases': 'src/nintendo.ts',
   'sync-store-releases': 'src/stores.ts',
+  'check-switch-ports': 'src/ports.ts',
 };
 
 await Promise.all(

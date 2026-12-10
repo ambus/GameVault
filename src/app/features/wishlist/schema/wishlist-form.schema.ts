@@ -57,3 +57,32 @@ export const WISHLIST_FORM_FIELDS: DynamicFieldConfig[] = [
     placeholder: 'Krótki komentarz...',
   },
 ];
+
+/** Gra czekająca na port: platformę i datę premiery uzupełnia się przy przenoszeniu na listę życzeń. */
+export const PORT_WATCH_FORM_FIELDS: DynamicFieldConfig[] = [
+  {
+    name: 'name',
+    type: 'text',
+    label: 'Tytuł gry',
+    placeholder: 'Tytuł jak w sklepie, najlepiej angielski (np. „Hollow Knight: Silksong”)',
+    validators: [Validators.required, Validators.minLength(2)],
+  },
+  {
+    name: 'link',
+    type: 'text',
+    label: 'Link',
+    placeholder: 'Np. strona gry na Steamie',
+  },
+  {
+    name: 'coverImage',
+    type: 'image',
+    label: 'Zdjęcie / Okładka',
+    placeholder: 'Wybierz plik lub wklej Base64/URL',
+  },
+  {
+    name: 'comment',
+    type: 'textarea',
+    label: 'Komentarz',
+    placeholder: 'Krótki komentarz...',
+  },
+];

@@ -28,6 +28,9 @@ jobs:
       - name: Test
         run: npm test -- --watch=false
 
+      - name: Test functions
+        run: npm run test:functions
+
       - name: Build
         run: npm run build
 

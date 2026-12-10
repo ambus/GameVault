@@ -99,6 +99,10 @@
   font-size: 1.1rem;
 }
 
+.menu-badge {
+  margin-left: auto;
+}
+
 /* Mobile Sidebar */
 .sidebar-overlay {
   position: fixed;

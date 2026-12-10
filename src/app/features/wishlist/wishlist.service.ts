@@ -13,6 +13,7 @@ const WISHLIST_COLUMNS = [
   'link',
   'releaseDate',
   'comment',
+  'awaitingPort',
 ] as const;
 
 @Injectable({ providedIn: 'root' })
