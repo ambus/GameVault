@@ -73,17 +73,14 @@ npm run lint
 > npx husky install
 > ```
 
-### CI (GitHub Actions)
+### CI/CD (GitHub Actions)
 
-Plik `.github/workflows/ci.yml` wykonuje:
+Plik `.github/workflows/ci.yml`:
 
-1. `npm ci`
-2. `npm run lint`
-3. `npm test -- --watch=false`
-4. `npm run build`
-5. Lighthouse PWA audit (`lhci autorun`)
+- **build-test** (każdy push i PR): `npm ci`, `npm run lint`, `npm test -- --watch=false`, `npm run build`, Lighthouse PWA audit (`lhci autorun`).
+- **deploy** (push do `main`, po udanym build-test): konfiguruje Appwrite CLI kluczem z sekretu `APPWRITE_DEPLOY_KEY`, wdraża funkcje (tylko gdy zmienił się kod w `appwrite/functions`) i stronę (`npm run deploy` — czeka, aż wdrożenie będzie aktywne).
 
-Wdrożenie nie jest częścią CI — robi się je lokalnie przez Appwrite CLI (poniżej).
+Sekret `APPWRITE_DEPLOY_KEY` to klucz API projektu `gamevault` (konsola Appwrite → Overview → API keys) z zakresami `sites.read`, `sites.write`, `functions.read`, `functions.write`, `rules.read`. Schemat bazy i ustawienia (`npm run appwrite:schema`) wypycha się ręcznie.
 
 ## Appwrite
 
@@ -91,7 +88,7 @@ Projekt `gamevault` w organizacji „MTap & Klik”. Konfiguracja projektu jest 
 
 | Skrypt | Co robi |
 |---|---|
-| `npm run deploy` | build aplikacji i nowe wdrożenie strony `gamevault-web` (adres: `https://gamevault.sites.mtap.dev`) |
+| `npm run deploy` | build aplikacji i nowe wdrożenie strony `gamevault-web` (adres: `https://gamevault.sites.mtap.dev`); czeka, aż będzie aktywne |
 | `npm run appwrite:schema` | wypycha ustawienia, tabele i bucket z `appwrite.config.json` |
 | `npm run appwrite:functions` | buduje i wdraża funkcje synchronizujące premiery |
 

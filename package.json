@@ -11,7 +11,7 @@
     "lint": "eslint . --ext .ts,.html",
     "appwrite:schema": "cd appwrite && appwrite push settings --force && appwrite push tables --all --force && appwrite push buckets --all --force",
     "appwrite:functions": "node appwrite/functions/sync-releases/build.mjs && cd appwrite && appwrite push functions --all --force",
-    "deploy": "ng build && cd appwrite && appwrite sites create-deployment --site-id gamevault-web --code ../dist/GameVault/browser --activate"
+    "deploy": "ng build && node scripts/deploy-site.mjs"
   },
   "prettier": {
     "printWidth": 100,
