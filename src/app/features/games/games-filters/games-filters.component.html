@@ -1,132 +1,184 @@
-<div class="filters-container">
-  <div class="sort-section">
-    <div class="section-label">Sortowanie</div>
-    <div class="sort-row">
-      <p-select
-        [options]="sortByOptions"
-        [(ngModel)]="selectedSortByValue"
-        (ngModelChange)="onSortByChange($event)"
-        placeholder="Sortuj według"
-        optionLabel="label"
-        optionValue="value"
-        styleClass="filter-dropdown sort-dropdown"
-      ></p-select>
+<section class="filters-container" aria-label="Filtry i sortowanie">
+  <div class="filters-bar">
+    <button
+      pButton
+      type="button"
+      severity="secondary"
+      size="small"
+      [outlined]="!panelOpen()"
+      class="filters-toggle"
+      [attr.aria-expanded]="panelOpen()"
+      [attr.aria-controls]="panelOpen() ? 'games-filters-panel' : null"
+      (click)="togglePanel()"
+    >
+      <i pButtonIcon class="pi pi-sliders-h"></i>
+      <span pButtonLabel>Filtry</span>
+      @if (activeFilterChips().length) {
+        <span class="filters-count">
+          {{ activeFilterChips().length }}<span class="sr-only"> włączone</span>
+        </span>
+      }
+      <i
+        class="pi filters-toggle-chevron"
+        [class.pi-chevron-down]="!panelOpen()"
+        [class.pi-chevron-up]="panelOpen()"
+        aria-hidden="true"
+      ></i>
+    </button>
 
-      <p-select
-        [options]="sortDirectionOptions"
-        [(ngModel)]="selectedSortDirectionValue"
-        (ngModelChange)="onSortDirectionChange($event)"
-        placeholder="Kierunek"
-        optionLabel="label"
-        optionValue="value"
-        styleClass="filter-dropdown sort-direction-dropdown"
-      ></p-select>
-    </div>
-  </div>
+    <span
+      class="sort-summary"
+      [title]="'Sortowanie: ' + sortSummary().label + ', ' + sortSummary().directionLabel"
+    >
+      <i [class]="sortSummary().icon" aria-hidden="true"></i>
+      <span class="sr-only">Sortowanie:</span>
+      {{ sortSummary().label }}
+      <span class="sr-only">, {{ sortSummary().directionLabel }}</span>
+    </span>
 
-  <div class="filters-section">
-    <div class="section-label">Filtry</div>
-    <div class="filters-row">
-      <p-select
-        [options]="typeOptions"
-        [(ngModel)]="selectedTypeValue"
-        (ngModelChange)="onTypeChange($event)"
-        placeholder="Rodzaj"
-        [showClear]="true"
-        optionLabel="label"
-        optionValue="value"
-        styleClass="filter-dropdown"
-      ></p-select>
-
-      <p-select
-        [options]="genreOptions"
-        [(ngModel)]="selectedGenreValue"
-        (ngModelChange)="onGenreChange($event)"
-        placeholder="Wybierz gatunek"
-        [showClear]="true"
-        optionLabel="label"
-        optionValue="value"
-        styleClass="filter-dropdown"
-      ></p-select>
-    
-    <p-select
-      [options]="platformOptions"
-      [(ngModel)]="selectedPlatformValue"
-      (ngModelChange)="onPlatformChange($event)"
-      placeholder="Wybierz platformę"
-      [showClear]="true"
-      optionLabel="label"
-      optionValue="value"
-      styleClass="filter-dropdown"
-    ></p-select>
-
-    <p-select
-      [options]="ratingOptions"
-      [(ngModel)]="selectedRatingValue"
-      (ngModelChange)="onRatingChange($event)"
-      placeholder="Min. ocena"
-      [showClear]="true"
-      optionLabel="label"
-      optionValue="value"
-      styleClass="filter-dropdown"
-    ></p-select>
-
-    <p-select
-      [options]="isBorrowedOptions"
-      [(ngModel)]="selectedIsBorrowedValue"
-      (ngModelChange)="onIsBorrowedChange($event)"
-      placeholder="Pożyczona komuś"
-      [showClear]="true"
-      optionLabel="label"
-      optionValue="value"
-      styleClass="filter-dropdown"
-    ></p-select>
-
-    <p-select
-      [options]="isBorrowedFromOptions"
-      [(ngModel)]="selectedIsBorrowedFromValue"
-      (ngModelChange)="onIsBorrowedFromChange($event)"
-      placeholder="Pożyczona od kogoś"
-      [showClear]="true"
-      optionLabel="label"
-      optionValue="value"
-      styleClass="filter-dropdown"
-    ></p-select>
-
-    <p-select
-      [options]="statusOptions"
-      [(ngModel)]="selectedStatusValue"
-      (ngModelChange)="onStatusChange($event)"
-      placeholder="Status"
-      [showClear]="true"
-      optionLabel="label"
-      optionValue="value"
-      styleClass="filter-dropdown"
-    ></p-select>
-
-    <p-autocomplete
-      [(ngModel)]="selectedTagsValue"
-      (ngModelChange)="onTagsChange($event)"
-      [suggestions]="tagSuggestions"
-      (completeMethod)="onTagSearch($event)"
-      placeholder="Wybierz tagi"
-      [multiple]="true"
-      [typeahead]="true"
-      [showClear]="true"
-      styleClass="filter-dropdown"
-    ></p-autocomplete>
+    <ul class="active-filters" aria-label="Włączone filtry">
+      @for (chip of activeFilterChips(); track chip.id) {
+        <li class="filter-chip">
+          <span class="filter-chip-label">{{ chip.label }}</span>
+          <button
+            type="button"
+            class="filter-chip-remove"
+            [attr.aria-label]="'Wyłącz filtr: ' + chip.label"
+            (click)="removeChip(chip)"
+          >
+            <i class="pi pi-times" aria-hidden="true"></i>
+          </button>
+        </li>
+      } @empty {
+        <li class="no-filters">Wszystkie gry</li>
+      }
+    </ul>
 
     @if (hasActiveFilters()) {
-      <p-button
-        label="Wyczyść filtry"
-        icon="pi pi-times"
-        severity="secondary"
-        size="small"
-        (click)="clearFilters()"
-        styleClass="clear-filters-button"
-      ></p-button>
+      <button type="button" class="clear-filters" (click)="clearFilters()">Wyczyść</button>
     }
-    </div>
   </div>
-</div>
 
+  @if (panelOpen()) {
+    <div id="games-filters-panel" class="filters-panel">
+      <div class="sort-section">
+        <div class="section-label">Sortowanie</div>
+        <div class="sort-row">
+          <p-select
+            [options]="sortByOptions"
+            [(ngModel)]="selectedSortByValue"
+            (ngModelChange)="onSortByChange($event)"
+            placeholder="Sortuj według"
+            optionLabel="label"
+            optionValue="value"
+            styleClass="filter-dropdown sort-dropdown"
+          ></p-select>
+
+          <p-select
+            [options]="sortDirectionOptions"
+            [(ngModel)]="selectedSortDirectionValue"
+            (ngModelChange)="onSortDirectionChange($event)"
+            placeholder="Kierunek"
+            optionLabel="label"
+            optionValue="value"
+            styleClass="filter-dropdown sort-direction-dropdown"
+          ></p-select>
+        </div>
+      </div>
+
+      <div class="filters-section">
+        <div class="section-label">Filtry</div>
+        <div class="filters-row">
+          <p-select
+            [options]="typeOptions"
+            [(ngModel)]="selectedTypeValue"
+            (ngModelChange)="onTypeChange($event)"
+            placeholder="Rodzaj"
+            [showClear]="true"
+            optionLabel="label"
+            optionValue="value"
+            styleClass="filter-dropdown"
+          ></p-select>
+
+          <p-select
+            [options]="genreOptions"
+            [(ngModel)]="selectedGenreValue"
+            (ngModelChange)="onGenreChange($event)"
+            placeholder="Wybierz gatunek"
+            [showClear]="true"
+            optionLabel="label"
+            optionValue="value"
+            styleClass="filter-dropdown"
+          ></p-select>
+
+          <p-select
+            [options]="platformOptions"
+            [(ngModel)]="selectedPlatformValue"
+            (ngModelChange)="onPlatformChange($event)"
+            placeholder="Wybierz platformę"
+            [showClear]="true"
+            optionLabel="label"
+            optionValue="value"
+            styleClass="filter-dropdown"
+          ></p-select>
+
+          <p-select
+            [options]="ratingOptions"
+            [(ngModel)]="selectedRatingValue"
+            (ngModelChange)="onRatingChange($event)"
+            placeholder="Min. ocena"
+            [showClear]="true"
+            optionLabel="label"
+            optionValue="value"
+            styleClass="filter-dropdown"
+          ></p-select>
+
+          <p-select
+            [options]="isBorrowedOptions"
+            [(ngModel)]="selectedIsBorrowedValue"
+            (ngModelChange)="onIsBorrowedChange($event)"
+            placeholder="Pożyczona komuś"
+            [showClear]="true"
+            optionLabel="label"
+            optionValue="value"
+            styleClass="filter-dropdown"
+          ></p-select>
+
+          <p-select
+            [options]="isBorrowedFromOptions"
+            [(ngModel)]="selectedIsBorrowedFromValue"
+            (ngModelChange)="onIsBorrowedFromChange($event)"
+            placeholder="Pożyczona od kogoś"
+            [showClear]="true"
+            optionLabel="label"
+            optionValue="value"
+            styleClass="filter-dropdown"
+          ></p-select>
+
+          <p-select
+            [options]="statusOptions"
+            [(ngModel)]="selectedStatusValue"
+            (ngModelChange)="onStatusChange($event)"
+            placeholder="Status"
+            [showClear]="true"
+            optionLabel="label"
+            optionValue="value"
+            styleClass="filter-dropdown"
+          ></p-select>
+
+          <p-autocomplete
+            [(ngModel)]="selectedTagsValue"
+            (ngModelChange)="onTagsChange($event)"
+            [suggestions]="tagSuggestions"
+            (completeMethod)="onTagSearch($event)"
+            placeholder="Wybierz tagi"
+            [multiple]="true"
+            [typeahead]="true"
+            [showClear]="true"
+            styleClass="filter-dropdown"
+          ></p-autocomplete>
+        </div>
+      </div>
+    </div>
+  }
+</section>

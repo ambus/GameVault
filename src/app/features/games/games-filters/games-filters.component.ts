@@ -14,11 +14,12 @@ import { SelectModule } from 'primeng/select';
 import { GamesStore } from '../games.store';
 import { GameType } from '../games.types';
 import { GAME_FORM_FIELDS } from '../schema/games-form.schema';
-
-interface FilterOption {
-  label: string;
-  value: string | number | boolean | null;
-}
+import {
+  ActiveFilterChip,
+  buildActiveFilterChips,
+  FilterOption,
+  removeFilterChip,
+} from './games-filters.utils';
 
 /**
  * Pobiera opcje dla danego pola z schema
@@ -137,6 +138,28 @@ export class GamesFiltersComponent {
     { label: 'Rosnąco', value: 'asc' },
     { label: 'Malejąco', value: 'desc' },
   ];
+
+  /** Panel z polami filtrów i sortowania jest domyślnie schowany */
+  readonly panelOpen = signal(false);
+
+  readonly activeFilterChips = computed<ActiveFilterChip[]>(() =>
+    buildActiveFilterChips(this.currentFilters(), {
+      type: this.typeOptions,
+      genre: this.genreOptions,
+      platform: this.platformOptions,
+      status: this.statusOptions,
+    }),
+  );
+
+  readonly sortSummary = computed(() => {
+    const { field, direction } = this.currentSortBy();
+    const label = this.sortByOptions.find((option) => option.value === field)?.label ?? field;
+    return {
+      label,
+      directionLabel: direction === 'asc' ? 'rosnąco' : 'malejąco',
+      icon: direction === 'asc' ? 'pi pi-sort-amount-up-alt' : 'pi pi-sort-amount-down',
+    };
+  });
 
   constructor() {
     // Synchronizacja wartości z store do właściwości (tylko w jedną stronę)
@@ -376,21 +399,17 @@ export class GamesFiltersComponent {
     this.cdr.markForCheck();
   }
 
+  togglePanel(): void {
+    this.panelOpen.update((open) => !open);
+  }
+
+  removeChip(chip: ActiveFilterChip): void {
+    this.store.setFilters(removeFilterChip(this.store.filters(), chip));
+  }
+
   clearFilters(): void {
     this.store.setFilters({});
   }
 
-  readonly hasActiveFilters = computed(() => {
-    const filters = this.currentFilters();
-    return !!(
-      filters.type ||
-      filters.genre ||
-      filters.platform ||
-      filters.rating !== undefined ||
-      filters.isBorrowed !== undefined ||
-      filters.isBorrowedFrom !== undefined ||
-      filters.status ||
-      (filters.tags && filters.tags.length > 0)
-    );
-  });
+  readonly hasActiveFilters = computed(() => this.activeFilterChips().length > 0);
 }
