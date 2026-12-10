@@ -73,14 +73,9 @@ npm run lint
 > npx husky install
 > ```
 
-### CI/CD (GitHub Actions)
+### CI (GitHub Actions)
 
-Plik `.github/workflows/ci.yml`:
-
-- **build-test** (każdy push i PR): `npm ci`, `npm run lint`, `npm test -- --watch=false`, `npm run build`, Lighthouse PWA audit (`lhci autorun`).
-- **deploy** (push do `main`, po udanym build-test): konfiguruje Appwrite CLI kluczem z sekretu `APPWRITE_DEPLOY_KEY`, wdraża funkcje (tylko gdy zmienił się kod w `appwrite/functions`) i stronę (`npm run deploy` — czeka, aż wdrożenie będzie aktywne).
-
-Sekret `APPWRITE_DEPLOY_KEY` to klucz API projektu `gamevault` (konsola Appwrite → Overview → API keys) z zakresami `sites.read`, `sites.write`, `functions.read`, `functions.write`, `rules.read`. Schemat bazy i ustawienia (`npm run appwrite:schema`) wypycha się ręcznie.
+Plik `.github/workflows/ci.yml` przy każdym pushu i PR uruchamia `npm ci`, `npm run lint`, `npm test -- --watch=false`, `npm run build` i Lighthouse PWA audit (`lhci autorun`). Nie wdraża — wdrożenie robi Appwrite (poniżej).
 
 ## Appwrite
 
@@ -88,9 +83,13 @@ Projekt `gamevault` w organizacji „MTap & Klik”. Konfiguracja projektu jest 
 
 | Skrypt | Co robi |
 |---|---|
-| `npm run deploy` | build aplikacji i nowe wdrożenie strony `gamevault-web` (adres: `https://gamevault.sites.mtap.dev`); czeka, aż będzie aktywne |
+| `npm run deploy` | ręczne wdrożenie strony `gamevault-web` z bieżącego kodu (Appwrite sam robi `npm ci` i `npm run build`) |
 | `npm run appwrite:schema` | wypycha ustawienia, tabele i bucket z `appwrite.config.json` |
 | `npm run appwrite:functions` | buduje i wdraża funkcje synchronizujące premiery |
+
+### Wdrożenie strony
+
+Tak jak PRYL i Fundacja: strona `gamevault-web` jest podpięta do repozytorium GitHub przez integrację Git w Appwrite, więc każdy push na `main` buduje się na serwerze (`npm ci`, `npm run build`, wynik `dist/GameVault/browser`) i wdraża sam. Adres: `https://gamevault.sites.mtap.dev`. Ustawienia builda są w `appwrite.config.json` (`sites`), a `.npmrc` (`legacy-peer-deps`) pozwala na zwykłe `npm ci`. Funkcje i schemat wdraża się ręcznie skryptami powyżej.
 
 ### Dane
 

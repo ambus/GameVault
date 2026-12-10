@@ -82,6 +82,22 @@
             "path": "functions/sync-releases/dist/sync-store-releases"
         }
     ],
+    "sites": [
+        {
+            "$id": "gamevault-web",
+            "name": "GameVault",
+            "logging": true,
+            "framework": "angular",
+            "installCommand": "npm ci",
+            "buildCommand": "npm run build",
+            "outputDirectory": "./dist/GameVault/browser",
+            "buildRuntime": "node-22",
+            "adapter": "static",
+            "fallbackFile": "index.html",
+            "deploymentRetention": 30,
+            "path": ".."
+        }
+    ],
     "tablesDB": [
         {
             "$id": "main",

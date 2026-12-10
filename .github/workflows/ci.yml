@@ -1,4 +1,4 @@
-name: CI/CD
+name: CI
 
 on:
   push:
@@ -20,7 +20,7 @@ jobs:
           cache: npm
 
       - name: Install deps
-        run: npm ci --legacy-peer-deps
+        run: npm ci
 
       - name: Lint
         run: npm run lint
@@ -35,49 +35,3 @@ jobs:
         run: |
           npm install -g @lhci/cli
           lhci autorun || echo "Lighthouse CI failed"
-
-  # Wdrożenie na Appwrite (api.mtap.dev) po każdym pushu do main.
-  # Sekret APPWRITE_DEPLOY_KEY: klucz API projektu `gamevault` z zakresami
-  # sites.read, sites.write, functions.read, functions.write, rules.read.
-  # Schemat bazy (`npm run appwrite:schema`) wypycha się ręcznie.
-  deploy:
-    needs: build-test
-    runs-on: ubuntu-latest
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    concurrency:
-      group: deploy
-      cancel-in-progress: false
-
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-
-      - name: Use Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-
-      - name: Install deps
-        run: npm ci --legacy-peer-deps
-
-      - name: Configure Appwrite CLI
-        working-directory: appwrite
-        env:
-          APPWRITE_DEPLOY_KEY: ${{ secrets.APPWRITE_DEPLOY_KEY }}
-        run: npx appwrite client --endpoint https://api.mtap.dev/v1 --project-id gamevault --key "$APPWRITE_DEPLOY_KEY"
-
-      - name: Deploy functions (only when their code changed)
-        env:
-          BEFORE: ${{ github.event.before }}
-        run: |
-          if [ "$BEFORE" = "0000000000000000000000000000000000000000" ] || ! git diff --quiet "$BEFORE" HEAD -- appwrite/functions; then
-            npm run appwrite:functions
-          else
-            echo "Kod funkcji bez zmian — pomijam wdrożenie funkcji."
-          fi
-
-      - name: Deploy site
-        run: npm run deploy
