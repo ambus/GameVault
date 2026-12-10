@@ -660,8 +660,7 @@
                 "jpeg",
                 "png",
                 "webp",
-                "gif",
-                "avif"
+                "gif"
             ],
             "compression": "none",
             "encryption": false,

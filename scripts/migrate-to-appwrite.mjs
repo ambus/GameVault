@@ -29,7 +29,8 @@ const IMAGE_EXTENSIONS = {
   'image/png': 'png',
   'image/webp': 'webp',
   'image/gif': 'gif',
-  'image/avif': 'avif',
+  // Bez AVIF: serwer nie robi z niego miniatur. 8 takich okładek przekonwertowano na JPEG
+  // (pliki `<tabela>-<id>-jpg`); przy ponownym uruchomieniu trzeba je pominąć lub przekonwertować.
 };
 
 const APPLY = process.argv.includes('--apply');
@@ -144,7 +145,7 @@ function parseCover(value, where) {
 
   const extension = IMAGE_EXTENSIONS[mimeType.toLowerCase()];
   if (!extension) {
-    fail(`${where}: format okładki ${mimeType} nie jest dozwolony w buckecie`);
+    fail(`${where}: format okładki ${mimeType} nie daje miniatur — przekonwertuj go na JPEG`);
     return null;
   }
   return { kind: 'file', buffer: Buffer.from(base64, 'base64'), extension };

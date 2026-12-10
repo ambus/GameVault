@@ -20,7 +20,10 @@ import { RatingModule } from 'primeng/rating';
 import { SelectModule } from 'primeng/select';
 import { TextareaModule } from 'primeng/textarea';
 import { formatDateToIsoDate, parseIsoDateToLocalDate } from '../../../core/utils/date.utils';
-import { readImageFileAsCoverDataUrl } from '../../../core/utils/image.utils';
+import {
+  UnsupportedImageError,
+  readImageFileAsCoverDataUrl,
+} from '../../../core/utils/image.utils';
 import { DynamicFieldCondition, DynamicFieldConfig } from './dynamic-form.types';
 @Component({
   standalone: true,
@@ -328,6 +331,9 @@ export class DynamicFormComponent {
     if (control.errors['max']) {
       return `Maksymalna wartość to ${control.errors['max'].max}`;
     }
+    if (control.errors['unsupportedImage']) {
+      return 'Nieobsługiwany format obrazu — wybierz JPG, PNG lub WebP';
+    }
 
     return 'Nieprawidłowa wartość';
   }
@@ -395,14 +401,21 @@ export class DynamicFormComponent {
     // Resetuj input, aby można było wybrać ten sam plik ponownie
     input.value = '';
 
-    const dataUrl = await readImageFileAsCoverDataUrl(file);
     const control = this.form.get(fieldName);
-    if (control) {
-      control.setValue(dataUrl);
-      control.markAsDirty();
-      control.markAsTouched();
-      this.#cdr.markForCheck();
+    if (!control) {
+      return;
     }
+    try {
+      control.setValue(await readImageFileAsCoverDataUrl(file));
+    } catch (error) {
+      if (!(error instanceof UnsupportedImageError)) {
+        throw error;
+      }
+      control.setErrors({ unsupportedImage: true });
+    }
+    control.markAsDirty();
+    control.markAsTouched();
+    this.#cdr.markForCheck();
   }
 
   clearImage(fieldName: string): void {
