@@ -1,20 +1,34 @@
 <div class="games-container">
   <app-games-filters></app-games-filters>
 
-  <div class="games-grid">
-    @for (game of displayedGames(); track game.id) {
-      <app-game-card
-        [game]="game"
-        [parentGameName]="game.parentGameId ? (gamesById().get(game.parentGameId)?.name ?? null) : null"
-        [dlcCount]="dlcsByParentId().get(game.id)?.length ?? 0"
-        (cardClick)="onRowClick($event)"
-      ></app-game-card>
-    } @empty {
+  @if (displayedGames().length) {
+    <div class="games-grid">
+      @for (game of displayedGames(); track game.id) {
+        <app-game-card
+          [game]="game"
+          [parentGameName]="game.parentGameId ? (gamesById().get(game.parentGameId)?.name ?? null) : null"
+          [dlcCount]="dlcsByParentId().get(game.id)?.length ?? 0"
+          (cardClick)="onRowClick($event)"
+        ></app-game-card>
+      }
+    </div>
+  } @else if (loadFailed()) {
+    <div class="games-state" role="alert">
+      <i class="pi pi-exclamation-triangle games-state-icon" aria-hidden="true"></i>
+      <p>Nie udało się wczytać listy gier.</p>
+      <p-button label="Spróbuj ponownie" icon="pi pi-refresh" (onClick)="retry()" />
+    </div>
+  } @else if (loading()) {
+    <div class="games-grid" aria-busy="true" aria-label="Wczytywanie listy gier">
       @for (item of placeholderCards(); track $index) {
         <app-game-card></app-game-card>
       }
-    }
-  </div>
+    </div>
+  } @else {
+    <div class="games-state">
+      <p>
+        {{ hasAnyGames() ? 'Brak gier pasujących do wyszukiwania i filtrów.' : 'Nie masz jeszcze żadnych gier.' }}
+      </p>
+    </div>
+  }
 </div>
-
-

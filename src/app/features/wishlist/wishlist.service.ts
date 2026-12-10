@@ -1,54 +1,42 @@
 import { Injectable, inject } from '@angular/core';
-import { Firestore, addDoc, collection, deleteDoc, doc, getDocs, orderBy, query, updateDoc } from '@angular/fire/firestore';
-import { Observable, from, map } from 'rxjs';
+import { Query } from 'appwrite';
+import { Observable, defer } from 'rxjs';
+import { AppwriteService } from '../../core/appwrite/appwrite.service';
+import { CoverTable } from '../../core/appwrite/cover-table';
+import { CoversService } from '../../core/appwrite/covers.service';
 import { WishlistItem } from './wishlist.types';
+
+const WISHLIST_COLUMNS = [
+  'name',
+  'platform',
+  'distributionForm',
+  'link',
+  'releaseDate',
+  'comment',
+] as const;
 
 @Injectable({ providedIn: 'root' })
 export class WishlistService {
-  private readonly firestore = inject(Firestore);
-  private readonly collectionName = 'wishlist';
+  private readonly table = new CoverTable<WishlistItem>(
+    inject(AppwriteService),
+    inject(CoversService),
+    'wishlist',
+    WISHLIST_COLUMNS,
+  );
 
-  async list(): Promise<WishlistItem[]> {
-    const wishlistRef = collection(this.firestore, this.collectionName);
-    const q = query(wishlistRef, orderBy('name'));
-    const querySnapshot = await getDocs(q);
-    const items = querySnapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() }) as WishlistItem);
-    return items;
+  list(): Promise<WishlistItem[]> {
+    return this.table.listAll([Query.orderAsc('name')]);
   }
 
   create(item: Omit<WishlistItem, 'id'>): Observable<string> {
-    const wishlistRef = collection(this.firestore, this.collectionName);
-    const cleanData = this.cleanDataForFirestore(item as Record<string, unknown>);
-    return from(addDoc(wishlistRef, cleanData)).pipe(
-      map((docRef) => docRef.id)
-    );
+    return defer(() => this.table.create(item));
   }
 
   update(id: string, item: Partial<Omit<WishlistItem, 'id'>>): Observable<void> {
-    const itemRef = doc(this.firestore, `${this.collectionName}/${id}`);
-    const cleanData = this.cleanDataForFirestore(item as Record<string, unknown>);
-    return from(updateDoc(itemRef, cleanData));
+    return defer(() => this.table.update(id, item));
   }
 
   delete(id: string): Observable<void> {
-    const itemRef = doc(this.firestore, `${this.collectionName}/${id}`);
-    return from(deleteDoc(itemRef));
-  }
-
-  private cleanDataForFirestore(data: Record<string, unknown>): Record<string, unknown> {
-    const cleaned: Record<string, unknown> = {};
-    for (const [key, value] of Object.entries(data)) {
-      if (value !== undefined) {
-        if (value !== null && typeof value === 'object' && !(value instanceof Date) && !Array.isArray(value)) {
-          const cleanedValue = this.cleanDataForFirestore(value as Record<string, unknown>);
-          if (Object.keys(cleanedValue).length > 0) {
-            cleaned[key] = cleanedValue;
-          }
-        } else {
-          cleaned[key] = value;
-        }
-      }
-    }
-    return cleaned;
+    return defer(() => this.table.delete(id));
   }
 }

@@ -53,3 +53,6 @@ scripts/backups/
 functions/lib/
 functions/node_modules/
 functions/dist/
+
+# Paczki funkcji Appwrite (budowane przez build.mjs)
+/appwrite/functions/*/dist

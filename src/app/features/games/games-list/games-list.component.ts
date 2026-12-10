@@ -7,6 +7,7 @@ import {
   output
 } from '@angular/core';
 import { Router } from '@angular/router';
+import { ButtonModule } from 'primeng/button';
 import { GameCardComponent } from '../game-card/game-card.component';
 import { GamesFiltersComponent } from '../games-filters/games-filters.component';
 import { GamesStore } from '../games.store';
@@ -15,7 +16,7 @@ import { Game } from '../games.types';
 @Component({
   standalone: true,
   selector: 'app-games-list',
-  imports: [GameCardComponent, GamesFiltersComponent],
+  imports: [ButtonModule, GameCardComponent, GamesFiltersComponent],
   templateUrl: './games-list.component.html',
   styleUrl: './games-list.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush
@@ -28,6 +29,8 @@ export class GamesListComponent {
   gameSelected = output<Game>();
 
   readonly loading = computed(() => this.store.loading());
+  readonly loadFailed = this.store.loadFailed;
+  readonly hasAnyGames = computed(() => this.store.games().length > 0);
   readonly gamesById = this.store.gamesById;
   readonly dlcsByParentId = this.store.dlcsByParentId;
 
@@ -38,6 +41,10 @@ export class GamesListComponent {
   });
 
   readonly placeholderCards = computed(() => Array(12).fill(null));
+
+  retry(): void {
+    this.store.reload();
+  }
 
   onRowClick(game: Game): void {
     this.store.select(game.id);

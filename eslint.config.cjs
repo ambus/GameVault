@@ -20,6 +20,7 @@ const compat = new FlatCompat({
 
 module.exports = defineConfig([{}, globalIgnores([
     "**/dist",
+    "**/.angular",
     "**/node_modules",
     "**/*.spec.ts",
     "**/cypress/**",

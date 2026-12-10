@@ -1,11 +1,7 @@
-import { Injectable, isDevMode } from '@angular/core';
-import { ReleasesPayload } from './releases.types';
-
-// W produkcji funkcja jest dostępna przez rewrite Firebase Hosting;
-// przy `ng serve` korzystamy z wdrożonej wersji (funkcja zwraca nagłówki CORS).
-const RELEASES_API_URL = isDevMode()
-  ? 'https://game-vault-66ad9.web.app/api/releases'
-  : '/api/releases';
+import { Injectable, inject } from '@angular/core';
+import { AppwriteService } from '../../core/appwrite/appwrite.service';
+import { getReleaseFeed } from '../../core/appwrite/release-feeds';
+import { NintendoReleaseItem, ReleasesPayload } from './releases.types';
 
 export class ReleasesApiError extends Error {
   constructor(message: string) {
@@ -14,29 +10,24 @@ export class ReleasesApiError extends Error {
   }
 }
 
+/**
+ * Nadchodzące premiery z Nintendo Europe. Wiersz `releaseFeeds/nintendo`
+ * odświeża co 6 godzin funkcja `sync-nintendo-releases`.
+ */
 @Injectable({ providedIn: 'root' })
 export class ReleasesApiService {
+  private readonly tables = inject(AppwriteService).tables;
+
   async fetchUpcoming(): Promise<ReleasesPayload> {
-    let response: Response;
+    let feed;
     try {
-      response = await fetch(RELEASES_API_URL, { headers: { Accept: 'application/json' } });
+      feed = await getReleaseFeed<NintendoReleaseItem>(this.tables, 'nintendo');
     } catch {
       throw new ReleasesApiError('Brak połączenia z serwerem premier.');
     }
-
-    if (!response.ok) {
-      throw new ReleasesApiError(`Serwer premier zwrócił błąd (HTTP ${response.status}).`);
+    if (!feed) {
+      throw new ReleasesApiError('Premiery Nintendo nie zostały jeszcze pobrane.');
     }
-
-    const payload = (await response.json()) as Partial<ReleasesPayload>;
-    if (!Array.isArray(payload.items)) {
-      throw new ReleasesApiError('Serwer premier zwrócił nieprawidłowe dane.');
-    }
-
-    return {
-      source: payload.source ?? 'nintendo-eu',
-      fetchedAt: payload.fetchedAt ?? new Date().toISOString(),
-      items: payload.items,
-    };
+    return { source: 'nintendo-eu', fetchedAt: feed.fetchedAt, items: feed.items };
   }
 }

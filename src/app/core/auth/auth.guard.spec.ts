@@ -7,7 +7,6 @@ describe('AuthGuards', () => {
   let mockAuthService: {
     waitForAuthReady: () => Promise<void>;
     isAuthenticated: () => boolean;
-    isAuthorized: () => boolean;
   };
   let mockRouter: {
     createUrlTree: (commands: any[], extras?: any) => UrlTree;
@@ -17,7 +16,6 @@ describe('AuthGuards', () => {
     mockAuthService = {
       waitForAuthReady: vi.fn().mockResolvedValue(undefined),
       isAuthenticated: vi.fn().mockReturnValue(false),
-      isAuthorized: vi.fn().mockReturnValue(false),
     };
 
     mockRouter = {
@@ -40,9 +38,8 @@ describe('AuthGuards', () => {
   });
 
   describe('authGuard', () => {
-    it('powinien zezwolić na dostęp gdy użytkownik jest zalogowany i uprawniony', async () => {
+    it('powinien zezwolić na dostęp gdy użytkownik jest zalogowany', async () => {
       mockAuthService.isAuthenticated = vi.fn().mockReturnValue(true);
-      mockAuthService.isAuthorized = vi.fn().mockReturnValue(true);
 
       const route = {} as ActivatedRouteSnapshot;
       const state = { url: '/games' } as RouterStateSnapshot;
@@ -55,7 +52,6 @@ describe('AuthGuards', () => {
 
     it('powinien przekierować do /login gdy użytkownik nie jest zalogowany', async () => {
       mockAuthService.isAuthenticated = vi.fn().mockReturnValue(false);
-      mockAuthService.isAuthorized = vi.fn().mockReturnValue(false);
 
       const route = {} as ActivatedRouteSnapshot;
       const state = { url: '/games' } as RouterStateSnapshot;
@@ -73,27 +69,11 @@ describe('AuthGuards', () => {
         }),
       );
     });
-
-    it('powinien przekierować do /login gdy użytkownik jest zalogowany, ale nieuprawniony', async () => {
-      mockAuthService.isAuthenticated = vi.fn().mockReturnValue(true);
-      mockAuthService.isAuthorized = vi.fn().mockReturnValue(false);
-
-      const route = {} as ActivatedRouteSnapshot;
-      const state = { url: '/wishlist' } as RouterStateSnapshot;
-
-      const result = await TestBed.runInInjectionContext(() => authGuard(route, state));
-
-      expect(mockRouter.createUrlTree).toHaveBeenCalledWith(['/login'], {
-        queryParams: { returnUrl: '/wishlist' },
-      });
-      expect(result).not.toBe(true);
-    });
   });
 
   describe('guestGuard', () => {
     it('powinien zezwolić na wejście na /login niezalogowanemu użytkownikowi', async () => {
       mockAuthService.isAuthenticated = vi.fn().mockReturnValue(false);
-      mockAuthService.isAuthorized = vi.fn().mockReturnValue(false);
 
       const route = { queryParams: {} } as unknown as ActivatedRouteSnapshot;
       const state = { url: '/login' } as RouterStateSnapshot;
@@ -106,7 +86,6 @@ describe('AuthGuards', () => {
 
     it('powinien przekierować zalogowanego użytkownika z /login do /games', async () => {
       mockAuthService.isAuthenticated = vi.fn().mockReturnValue(true);
-      mockAuthService.isAuthorized = vi.fn().mockReturnValue(true);
 
       const route = { queryParams: {} } as unknown as ActivatedRouteSnapshot;
       const state = { url: '/login' } as RouterStateSnapshot;
@@ -123,7 +102,6 @@ describe('AuthGuards', () => {
 
     it('powinien przekierować zalogowanego użytkownika z /login do wskazanego returnUrl', async () => {
       mockAuthService.isAuthenticated = vi.fn().mockReturnValue(true);
-      mockAuthService.isAuthorized = vi.fn().mockReturnValue(true);
 
       const route = {
         queryParams: { returnUrl: '/analysis/expenses' },

@@ -7,7 +7,12 @@
       "installMode": "prefetch",
       "updateMode": "prefetch",
       "resources": {
-        "files": ["/favicon.ico", "/index.html", "/*.css", "/*.js"]
+        "files": [
+          "/favicon.ico",
+          "/index.html",
+          "/*.css",
+          "/*.js"
+        ]
       }
     },
     {
@@ -15,31 +20,11 @@
       "installMode": "lazy",
       "updateMode": "prefetch",
       "resources": {
-        "files": ["/assets/**", "/*.(png|jpg|jpeg|svg|webp)"]
-      }
-    }
-  ],
-  "dataGroups": [
-    {
-      "name": "games-api",
-      "urls": ["/api/games", "/api/games/**"],
-      "cacheConfig": {
-        "strategy": "freshness",
-        "maxSize": 100,
-        "maxAge": "1d",
-        "timeout": "5s"
-      }
-    },
-    {
-      "name": "games-list-page",
-      "urls": ["/games", "/games/**"],
-      "cacheConfig": {
-        "strategy": "performance",
-        "maxSize": 20,
-        "maxAge": "7d"
+        "files": [
+          "/assets/**",
+          "/*.(png|jpg|jpeg|svg|webp)"
+        ]
       }
     }
   ]
 }
-
-

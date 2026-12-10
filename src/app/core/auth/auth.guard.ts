@@ -8,7 +8,7 @@ export const authGuard: CanActivateFn = async (route, state) => {
 
   await authService.waitForAuthReady();
 
-  if (authService.isAuthenticated() && authService.isAuthorized()) {
+  if (authService.isAuthenticated()) {
     return true;
   }
 
@@ -23,7 +23,7 @@ export const guestGuard: CanActivateFn = async (route) => {
 
   await authService.waitForAuthReady();
 
-  if (authService.isAuthenticated() && authService.isAuthorized()) {
+  if (authService.isAuthenticated()) {
     const returnUrl = route.queryParams['returnUrl'] || '/games';
     return router.createUrlTree([returnUrl]);
   }

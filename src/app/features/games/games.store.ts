@@ -1,5 +1,7 @@
-import { Injectable, Signal, computed, effect, inject, signal } from '@angular/core';
-import { forkJoin, of, switchMap } from 'rxjs';
+import { Injectable, Signal, computed, effect, inject, signal, untracked } from '@angular/core';
+import { MessageService } from 'primeng/api';
+import { Observable, Subscription, forkJoin, of, switchMap } from 'rxjs';
+import { AuthService } from '../../core/auth/auth.service';
 import { parseIsoDateToLocalDate } from '../../core/utils/date.utils';
 import { GamesService } from './games.service';
 import { Game, GameType, isDlc } from './games.types';
@@ -23,9 +25,15 @@ export interface ParentGameOption {
 @Injectable({ providedIn: 'root' })
 export class GamesStore {
   private readonly api = inject(GamesService);
+  private readonly auth = inject(AuthService);
+  private readonly messages = inject(MessageService);
 
   readonly games = signal<Game[]>([]);
+  /** Czekamy na pierwszą listę gier (z cache lub z serwera) */
   readonly loading = signal(false);
+  /** Nasłuch listy gier został przerwany błędem (np. brak uprawnień) */
+  readonly loadFailed = signal(false);
+  private readonly reloadRequests = signal(0);
   readonly selectedId = signal<string | null>(null);
   readonly query = signal('');
   readonly filters = signal<GamesFilters>({});
@@ -231,23 +239,36 @@ export class GamesStore {
   });
 
   constructor() {
-    effect(() => {
-      if (!this.games().length) {
-        this.loadGames();
+    // Lista gier jest nasłuchiwana, dopóki użytkownik jest zalogowany
+    effect((onCleanup) => {
+      this.reloadRequests();
+      if (!this.auth.isAuthenticated()) {
+        return;
       }
+      const subscription = untracked(() => this.watchGames());
+      onCleanup(() => subscription.unsubscribe());
     });
   }
 
-  loadGames(): void {
+  /** Ponawia nasłuch listy gier po błędzie */
+  reload(): void {
+    this.reloadRequests.update((count) => count + 1);
+  }
+
+  private watchGames(): Subscription {
     this.loading.set(true);
-    this.api
-      .list()
-      .then((games) => {
-        return this.games.set(games);
-      })
-      .finally(() => {
-        return this.loading.set(false);
-      });
+    this.loadFailed.set(false);
+    return this.api.watchAll().subscribe({
+      next: (games) => {
+        this.games.set(games);
+        this.loading.set(false);
+      },
+      error: (error: unknown) => {
+        console.error('Nie udało się wczytać listy gier', error);
+        this.loadFailed.set(true);
+        this.loading.set(false);
+      },
+    });
   }
 
   setQuery(query: string): void {
@@ -266,14 +287,15 @@ export class GamesStore {
     this.selectedId.set(id);
   }
 
+  // Lista odświeża się sama po zapisie (GamesService.watchAll)
   upsert(game: Game): void {
     if (game.id) {
       const { id, ...gameData } = game;
-      this.api.update(id, gameData).subscribe(() => this.loadGames());
+      this.runWrite(this.api.update(id, gameData));
     } else {
       // eslint-disable-next-line @typescript-eslint/no-unused-vars
       const { id, ...gameData } = game;
-      this.api.create(gameData).subscribe(() => this.loadGames());
+      this.runWrite(this.api.create(gameData));
     }
   }
 
@@ -286,6 +308,21 @@ export class GamesStore {
       ? forkJoin(dlcs.map((dlc) => this.api.update(dlc.id, { parentGameId: null })))
       : of([]);
 
-    unlinkDlcs$.pipe(switchMap(() => this.api.delete(id))).subscribe(() => this.loadGames());
+    this.runWrite(unlinkDlcs$.pipe(switchMap(() => this.api.delete(id))));
+  }
+
+  // Formularz zamyka się od razu, więc o nieudanym zapisie (np. brak sieci) informuje komunikat
+  private runWrite(write$: Observable<unknown>): void {
+    write$.subscribe({
+      error: (error: unknown) => {
+        console.error('Nie udało się zapisać gry', error);
+        this.messages.add({
+          severity: 'error',
+          summary: 'Nie zapisano zmian',
+          detail: 'Sprawdź połączenie z internetem i spróbuj ponownie.',
+          life: 8000,
+        });
+      },
+    });
   }
 }

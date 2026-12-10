@@ -1,12 +1,13 @@
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { of } from 'rxjs';
+import { MessageService } from 'primeng/api';
+import { NEVER, Observable, of, throwError } from 'rxjs';
+import { AuthService } from '../../core/auth/auth.service';
 import { GamesService } from './games.service';
 import { GamesStore } from './games.store';
 import { Game } from './games.types';
 
 describe('GamesStore', () => {
-  let store: GamesStore;
-
   const mockGames: Game[] = [
     {
       id: '1',
@@ -18,31 +19,89 @@ describe('GamesStore', () => {
     }
   ];
 
-  beforeEach(() => {
+  const isAuthenticated = signal(true);
+  let watchAll: ReturnType<typeof vi.fn<() => Observable<Game[]>>>;
+
+  function createStore(): GamesStore {
     TestBed.configureTestingModule({
       providers: [
         GamesStore,
+        MessageService,
+        { provide: AuthService, useValue: { isAuthenticated } },
         {
           provide: GamesService,
           useValue: {
-            list: () => Promise.resolve(mockGames),
-            create: () => of(true),
-            update: () => of(true),
-            delete: () => of(true)
+            watchAll,
+            create: () => of('new-id'),
+            update: () => of(undefined),
+            delete: () => of(undefined)
           }
         }
       ]
     });
+    return TestBed.inject(GamesStore);
+  }
 
-    store = TestBed.inject(GamesStore);
+  beforeEach(() => {
+    isAuthenticated.set(true);
+    watchAll = vi.fn(() => of(mockGames));
   });
 
-  it('powinien załadować listę gier', async () => {
-    store.loadGames();
-    // Czekamy na zakończenie Promise
-    await new Promise(resolve => setTimeout(resolve, 0));
+  it('powinien załadować listę gier po zalogowaniu', () => {
+    // Arrange
+    const store = createStore();
+
+    // Act
+    TestBed.tick();
+
+    // Assert
     expect(store.games().length).toBe(1);
     expect(store.games()[0].name).toBe('Test');
+    expect(store.loading()).toBe(false);
+    expect(store.loadFailed()).toBe(false);
+  });
+
+  it('nie powinien nasłuchiwać listy gier bez zalogowania', () => {
+    // Arrange
+    isAuthenticated.set(false);
+    const store = createStore();
+
+    // Act
+    TestBed.tick();
+
+    // Assert
+    expect(watchAll).not.toHaveBeenCalled();
+    expect(store.games()).toEqual([]);
+  });
+
+  it('powinien pokazywać ładowanie, dopóki nie przyjdzie pierwsza lista', () => {
+    // Arrange
+    watchAll.mockReturnValue(NEVER);
+    const store = createStore();
+
+    // Act
+    TestBed.tick();
+
+    // Assert
+    expect(store.loading()).toBe(true);
+  });
+
+  it('powinien zgłosić błąd i wczytać listę ponownie po reload()', () => {
+    // Arrange
+    watchAll.mockReturnValueOnce(throwError(() => new Error('permission-denied')));
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const store = createStore();
+    TestBed.tick();
+    expect(store.loadFailed()).toBe(true);
+    expect(store.loading()).toBe(false);
+
+    // Act
+    store.reload();
+    TestBed.tick();
+
+    // Assert
+    expect(store.loadFailed()).toBe(false);
+    expect(store.games().length).toBe(1);
   });
 });
 
@@ -66,10 +125,12 @@ describe('GamesStore — DLC', () => {
     TestBed.configureTestingModule({
       providers: [
         GamesStore,
+        MessageService,
+        { provide: AuthService, useValue: { isAuthenticated: signal(true) } },
         {
           provide: GamesService,
           useValue: {
-            list: () => Promise.resolve(games),
+            watchAll: () => NEVER,
             create: () => of('new-id'),
             update,
             delete: remove,
@@ -127,5 +188,18 @@ describe('GamesStore — DLC', () => {
     expect(update).toHaveBeenCalledWith('dlc-b', { parentGameId: null });
     expect(update).toHaveBeenCalledWith('dlc-a', { parentGameId: null });
     expect(remove).toHaveBeenCalledWith('base');
+  });
+
+  it('powinien pokazać komunikat, gdy zapis się nie uda', () => {
+    // Arrange
+    update.mockReturnValueOnce(throwError(() => new Error('offline')));
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const add = vi.spyOn(TestBed.inject(MessageService), 'add');
+
+    // Act
+    store.upsert({ id: 'other', name: 'Hades' });
+
+    // Assert
+    expect(add).toHaveBeenCalledWith(expect.objectContaining({ severity: 'error' }));
   });
 });

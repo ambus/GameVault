@@ -1,75 +1,125 @@
 import { Injectable, inject } from '@angular/core';
-import { Firestore, addDoc, collection, deleteDoc, doc, getDocs, orderBy, query, updateDoc } from '@angular/fire/firestore';
-import { Observable, from, map } from 'rxjs';
+import { Channel, Query } from 'appwrite';
+import { Observable, Subject, defer, tap } from 'rxjs';
+import { AppwriteService } from '../../core/appwrite/appwrite.service';
+import { CoverTable } from '../../core/appwrite/cover-table';
+import { CoversService } from '../../core/appwrite/covers.service';
+import { readCache, writeCache } from '../../core/appwrite/local-cache';
+import { DATABASE_ID } from '../../core/appwrite/rows';
 import { Game } from './games.types';
+
+const GAME_COLUMNS = [
+  'name',
+  'type',
+  'parentGameId',
+  'genre',
+  'platform',
+  'version',
+  'digitalStore',
+  'description',
+  'status',
+  'purchaseDate',
+  'completionDate',
+  'releaseDate',
+  'borrowDate',
+  'playtime',
+  'comment',
+  'tags',
+  'rating',
+  'isBorrowed',
+  'borrowedTo',
+  'isBorrowedFrom',
+  'borrowedFrom',
+  'purchasePrice',
+] as const;
+
+const CACHE_KEY = 'games';
+const REFRESH_DEBOUNCE_MS = 300;
 
 @Injectable({ providedIn: 'root' })
 export class GamesService {
-  private readonly firestore = inject(Firestore);
-  private readonly collectionName = 'games';
+  private readonly appwrite = inject(AppwriteService);
+  private readonly table = new CoverTable<Game>(
+    this.appwrite,
+    inject(CoversService),
+    'games',
+    GAME_COLUMNS,
+  );
+  private readonly localWrites = new Subject<void>();
 
-  async list(): Promise<Game[]> {
-    const gamesRef = collection(this.firestore, this.collectionName);
-    const q = query(gamesRef, orderBy('name'));
-    const querySnapshot = await getDocs(q);
-    const games = querySnapshot.docs.map((doc) => {return {id: doc.id, ...doc.data() }as Game});
-    return games;
+  /**
+   * Lista gier: najpierw kopia z urządzenia (jeśli jest), potem dane z serwera.
+   * Odświeża się po zmianach w tabeli (Realtime), po własnych zapisach
+   * i po powrocie aplikacji z tła, bo Realtime nie dosyła zdarzeń z czasu rozłączenia.
+   * Błąd emituje tylko wtedy, gdy nie ma żadnych danych do pokazania.
+   */
+  watchAll(): Observable<Game[]> {
+    return new Observable<Game[]>((subscriber) => {
+      let active = true;
+      let hasData = false;
+      let refreshTimer: ReturnType<typeof setTimeout> | undefined;
+
+      const cached = readCache<Game[]>(CACHE_KEY);
+      if (cached) {
+        hasData = true;
+        subscriber.next(cached);
+      }
+
+      const refresh = async (): Promise<void> => {
+        try {
+          const games = await this.table.listAll([Query.orderAsc('name')]);
+          if (!active) return;
+          writeCache(CACHE_KEY, games);
+          hasData = true;
+          subscriber.next(games);
+        } catch (error) {
+          if (!active) return;
+          if (hasData) {
+            console.warn('Nie udało się odświeżyć listy gier', error);
+          } else {
+            subscriber.error(error);
+          }
+        }
+      };
+      const scheduleRefresh = (): void => {
+        clearTimeout(refreshTimer);
+        refreshTimer = setTimeout(refresh, REFRESH_DEBOUNCE_MS);
+      };
+      const onVisibilityChange = (): void => {
+        if (document.visibilityState === 'visible') scheduleRefresh();
+      };
+
+      void refresh();
+      const writesSubscription = this.localWrites.subscribe(scheduleRefresh);
+      document.addEventListener('visibilitychange', onVisibilityChange);
+      window.addEventListener('online', scheduleRefresh);
+      const realtime = this.appwrite.realtime
+        .subscribe(Channel.tablesdb(DATABASE_ID).table('games').row(), scheduleRefresh)
+        .catch((error: unknown) => {
+          console.warn('Realtime niedostępny — lista odświeża się po zapisach i powrocie z tła', error);
+          return null;
+        });
+
+      return () => {
+        active = false;
+        clearTimeout(refreshTimer);
+        writesSubscription.unsubscribe();
+        document.removeEventListener('visibilitychange', onVisibilityChange);
+        window.removeEventListener('online', scheduleRefresh);
+        void realtime.then((subscription) => subscription?.unsubscribe());
+      };
+    });
   }
-
-  // async get(id: string): Promise<Game | null> {
-  //       const gameRef = doc(this.firestore, `${this.collectionName}/${id}`);
-  //   const querySnapshot = await getDoc(gameRef);
-
-  //   const game = querySnapshot.data() as Game;
-  //   return game ?? null;
-
-  //   // const gameRef = collection(this.firestore, `${this.collectionName}/${id}`);
-  //   // const q = query(gameRef);
-  //   // const querySnapshot = await getDocs(q);
-  //   // const game = querySnapshot.docs.map((doc) => doc.data() as Game);
-  //   // return game[0] ?? null;
-  // }
 
   create(game: Omit<Game, 'id'>): Observable<string> {
-    const gamesRef = collection(this.firestore, this.collectionName);
-    // Usuwamy undefined wartości i konwertujemy na plain object dla Firestore
-    const cleanData = this.cleanDataForFirestore(game);
-    return from(addDoc(gamesRef, cleanData)).pipe(
-      map((docRef) => docRef.id)
-    );
-  }
-
-  private cleanDataForFirestore(data: Record<string, unknown>): Record<string, unknown> {
-    const cleaned: Record<string, unknown> = {};
-    for (const [key, value] of Object.entries(data)) {
-      // Pomijamy undefined wartości (Firestore ich nie obsługuje)
-      if (value !== undefined) {
-        // Jeśli wartość to obiekt (ale nie null, Date, Array), rekurencyjnie czyścimy
-        if (value !== null && typeof value === 'object' && !(value instanceof Date) && !Array.isArray(value)) {
-          const cleanedValue = this.cleanDataForFirestore(value as Record<string, unknown>);
-          // Dodajemy tylko jeśli obiekt nie jest pusty
-          if (Object.keys(cleanedValue).length > 0) {
-            cleaned[key] = cleanedValue;
-          }
-        } else {
-          cleaned[key] = value;
-        }
-      }
-    }
-    return cleaned;
+    return defer(() => this.table.create(game)).pipe(tap(() => this.localWrites.next()));
   }
 
   update(id: string, game: Partial<Omit<Game, 'id'>>): Observable<void> {
-    const gameRef = doc(this.firestore, `${this.collectionName}/${id}`);
-    // Usuwamy undefined wartości i konwertujemy na plain object dla Firestore
-    const cleanData = this.cleanDataForFirestore(game);
-    return from(updateDoc(gameRef, cleanData));
+    return defer(() => this.table.update(id, game)).pipe(tap(() => this.localWrites.next()));
   }
 
   delete(id: string): Observable<void> {
-    const gameRef = doc(this.firestore, `${this.collectionName}/${id}`);
-    return from(deleteDoc(gameRef));
+    return defer(() => this.table.delete(id)).pipe(tap(() => this.localWrites.next()));
   }
 }
-
-

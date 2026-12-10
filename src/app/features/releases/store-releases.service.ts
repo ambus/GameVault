@@ -1,24 +1,17 @@
 import { Injectable, inject } from '@angular/core';
-import { Firestore, doc, getDoc } from '@angular/fire/firestore';
-import { StoreReleasesSnapshot } from './releases.types';
+import { AppwriteService } from '../../core/appwrite/appwrite.service';
+import { getReleaseFeed } from '../../core/appwrite/release-feeds';
+import { StoreReleaseItem, StoreReleasesSnapshot } from './releases.types';
 
 /**
  * Wydania pudełkowe z kalendarzy sklepów (Perfect Blue, Ultima).
- * Dokument `storeReleases/latest` aktualizuje raz dziennie funkcja `syncStoreReleases`.
+ * Wiersz `releaseFeeds/stores` aktualizuje raz dziennie funkcja `sync-store-releases`.
  */
 @Injectable({ providedIn: 'root' })
 export class StoreReleasesService {
-  private readonly firestore = inject(Firestore);
+  private readonly tables = inject(AppwriteService).tables;
 
-  async getLatest(): Promise<StoreReleasesSnapshot | null> {
-    const snapshot = await getDoc(doc(this.firestore, 'storeReleases/latest'));
-    if (!snapshot.exists()) {
-      return null;
-    }
-    const data = snapshot.data() as Partial<StoreReleasesSnapshot>;
-    return {
-      fetchedAt: data.fetchedAt ?? '',
-      items: Array.isArray(data.items) ? data.items : [],
-    };
+  getLatest(): Promise<StoreReleasesSnapshot | null> {
+    return getReleaseFeed<StoreReleaseItem>(this.tables, 'stores');
   }
 }

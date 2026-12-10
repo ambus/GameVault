@@ -20,6 +20,7 @@ import { RatingModule } from 'primeng/rating';
 import { SelectModule } from 'primeng/select';
 import { TextareaModule } from 'primeng/textarea';
 import { formatDateToIsoDate, parseIsoDateToLocalDate } from '../../../core/utils/date.utils';
+import { readImageFileAsCoverDataUrl } from '../../../core/utils/image.utils';
 import { DynamicFieldCondition, DynamicFieldConfig } from './dynamic-form.types';
 @Component({
   standalone: true,
@@ -384,29 +385,24 @@ export class DynamicFormComponent {
     return null;
   }
 
-  onFileSelect(event: Event, fieldName: string): void {
+  async onFileSelect(event: Event, fieldName: string): Promise<void> {
     const input = event.target as HTMLInputElement;
     if (!input.files?.length) {
       return;
     }
 
     const file = input.files[0];
-    const reader = new FileReader();
-
-    reader.onload = () => {
-      const base64String = reader.result as string;
-      const control = this.form.get(fieldName);
-      if (control) {
-        control.setValue(base64String);
-        control.markAsDirty();
-        control.markAsTouched();
-        this.#cdr.markForCheck();
-      }
-    };
-
-    reader.readAsDataURL(file);
     // Resetuj input, aby można było wybrać ten sam plik ponownie
     input.value = '';
+
+    const dataUrl = await readImageFileAsCoverDataUrl(file);
+    const control = this.form.get(fieldName);
+    if (control) {
+      control.setValue(dataUrl);
+      control.markAsDirty();
+      control.markAsTouched();
+      this.#cdr.markForCheck();
+    }
   }
 
   clearImage(fieldName: string): void {

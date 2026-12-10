@@ -6,7 +6,10 @@ export interface Game {
   parentGameId?: string | null; // Gra główna, do której należy DLC
   genre?: string;
   platform?: string;
-  coverImage?: string;
+  /** Adres okładki do wyświetlenia albo nowy obraz (data URL) z formularza */
+  coverImage?: string | null;
+  coverFileId?: string | null;
+  coverUrl?: string | null;
   version?: string;
   digitalStore?: string;
   description?: string;

@@ -33,27 +33,22 @@
   font-size: 0.875rem;
 }
 
-.login-actions {
+.login-form {
   display: flex;
   flex-direction: column;
   gap: 1rem;
-  margin-top: 1rem;
 }
 
-:host ::ng-deep .google-btn {
-  background: white !important;
-  color: #444 !important;
-  border: 1px solid #ddd !important;
-  font-weight: 500 !important;
+.login-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  font-size: 0.875rem;
+  color: var(--color-dark-text);
 }
 
-:host ::ng-deep .google-btn:hover {
-  background: #f8f8f8 !important;
-  border-color: #ccc !important;
-}
-
-:host ::ng-deep .google-btn .pi-google {
-  color: #4285F4;
+.login-field input {
+  width: 100%;
 }
 
 .w-full {

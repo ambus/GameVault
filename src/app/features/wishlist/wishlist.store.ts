@@ -1,10 +1,12 @@
-import { Injectable, Signal, computed, effect, inject, signal } from '@angular/core';
+import { Injectable, Signal, computed, effect, inject, signal, untracked } from '@angular/core';
+import { AuthService } from '../../core/auth/auth.service';
 import { WishlistService } from './wishlist.service';
 import { WishlistItem } from './wishlist.types';
 
 @Injectable({ providedIn: 'root' })
 export class WishlistStore {
   private readonly api = inject(WishlistService);
+  private readonly auth = inject(AuthService);
 
   readonly items = signal<WishlistItem[]>([]);
   readonly loading = signal(false);
@@ -45,9 +47,10 @@ export class WishlistStore {
   });
 
   constructor() {
+    // Wczytanie po zalogowaniu (wcześniej pusta lista wczytywała się w kółko)
     effect(() => {
-      if (!this.items().length) {
-        this.loadItems();
+      if (this.auth.isAuthenticated()) {
+        untracked(() => this.loadItems());
       }
     });
   }
@@ -58,6 +61,9 @@ export class WishlistStore {
       .list()
       .then((items) => {
         this.items.set(items);
+      })
+      .catch((error: unknown) => {
+        console.error('Nie udało się wczytać listy życzeń', error);
       })
       .finally(() => {
         this.loading.set(false);
