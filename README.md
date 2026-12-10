@@ -104,7 +104,7 @@ Tak jak PRYL i Fundacja: strona `gamevault-web` jest podpięta do repozytorium G
 
 - `sync-nintendo-releases` — co 6 godzin pobiera premiery Nintendo Europe do `releaseFeeds/nintendo`.
 - `sync-store-releases` — codziennie o 04:00 UTC (05:00 zimą, 06:00 latem) pobiera kalendarze Perfect Blue i Ultima do `releaseFeeds/stores`; przy błędzie sklepu zostają jego poprzednie pozycje.
-- `check-switch-ports` — co 6 godzin (o :30) szuka w wyszukiwarce Nintendo Europe gier z zakładki „Czekam na port” (także wydanych już na Switcha) i zapisuje wyniki w `releaseFeeds/ports`. Za port uznaje ten sam tytuł albo tytuł z dopiskiem wydania („Ultimate Edition”, „Director's Cut”), nie kontynuacje. Może ją wywołać też konto `owner`: aplikacja robi to po dodaniu gry i przyciskiem „Sprawdź teraz”. Testy dopasowania tytułów: `npm run test:functions`.
+- `check-switch-ports` — codziennie o 05:00 UTC (06:00 zimą, 07:00 latem) szuka w wyszukiwarce Nintendo Europe gier z zakładki „Czekam na port” (także wydanych już na Switcha) i zapisuje wyniki w `releaseFeeds/ports`. Za port uznaje ten sam tytuł albo tytuł z dopiskiem wydania („Ultimate Edition”, „Director's Cut”), nie kontynuacje. Może ją wywołać też konto `owner`: aplikacja robi to po dodaniu gry i przyciskiem „Sprawdź teraz”. Testy dopasowania tytułów: `npm run test:functions`.
 
 Ręczne uruchomienie: `cd appwrite && npx appwrite functions create-execution --function-id sync-nintendo-releases --async`.
 

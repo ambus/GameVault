@@ -79,8 +79,8 @@ const TAB_ROUTES: Record<WishlistTab, string[]> = {
       } @else {
         <div class="ports-toolbar">
           <p class="ports-note">
-            Gry, które chcesz ograć na Switchu, gdy dostaną port. eShop Nintendo jest sprawdzany co
-            6 godzin
+            Gry, które chcesz ograć na Switchu, gdy dostaną port. eShop Nintendo jest sprawdzany
+            codziennie rano
             @if (checkedAtLabel(); as label) {
               (ostatnio {{ label }})
             }

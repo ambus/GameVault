@@ -89,7 +89,7 @@
                 "user:owner"
             ],
             "events": [],
-            "schedule": "30 */6 * * *",
+            "schedule": "0 5 * * *",
             "timeout": 60,
             "enabled": true,
             "logging": true,

@@ -7,7 +7,7 @@ const PORT_CHECK_FUNCTION_ID = 'check-switch-ports';
 
 /**
  * Porty na Switcha gier z zakładki „Czekam na port”. Wiersz `releaseFeeds/ports` zapisuje
- * funkcja `check-switch-ports` (co 6 godzin albo na żądanie, np. po dodaniu gry).
+ * funkcja `check-switch-ports` (codziennie rano albo na żądanie, np. po dodaniu gry).
  */
 @Injectable({ providedIn: 'root' })
 export class PortChecksService {
