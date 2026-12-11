@@ -82,7 +82,6 @@ const FORM_TITLES: Record<WishlistFormMode, { add: string; edit: string }> = {
         max-width: 600px;
         margin: 0 auto;
         padding: 1.5rem;
-        background: var(--surface-card);
         border-radius: 12px;
         box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1);
       }
@@ -95,12 +94,12 @@ const FORM_TITLES: Record<WishlistFormMode, { add: string; edit: string }> = {
       .form-header h2 {
         margin: 0;
         font-size: 1.5rem;
-        color: var(--text-color);
+        color: var(--color-dark-text);
       }
       .form-hint {
         margin: -1.25rem 0 1.5rem;
         font-size: 0.875rem;
-        color: var(--text-color-secondary);
+        color: var(--color-text-secondary);
       }
       .loading-overlay {
         display: flex;
@@ -113,7 +112,7 @@ const FORM_TITLES: Record<WishlistFormMode, { add: string; edit: string }> = {
         justify-content: flex-end;
         margin-top: 2rem;
         padding-top: 1rem;
-        border-top: 1px solid var(--surface-border);
+        border-top: 1px solid var(--color-card-border);
       }
     `,
   ],

@@ -5,7 +5,7 @@
   margin: 0;
   padding: 0;
   overflow: hidden; /* prevents global scroll */
-  background-color: var(--surface-ground);
+  background-color: var(--color-dark-bg);
 }
 
 .pl-4 {
@@ -16,7 +16,7 @@
   padding: 1rem 1.5rem 0.5rem 1.5rem;
   font-size: 0.8rem;
   text-transform: uppercase;
-  color: var(--text-color-secondary);
+  color: var(--color-text-secondary);
   font-weight: 600;
   letter-spacing: 0.5px;
 }
@@ -44,7 +44,7 @@
   display: none; /* Hidden on mobile */
   width: 250px;
   background-color: var(--color-dark-bg);
-  border-right: 1px solid var(--surface-border);
+  border-right: 1px solid var(--color-card-border);
   flex-direction: column;
   padding: 1rem 0;
   z-index: 900; /* Below header */
@@ -79,7 +79,7 @@
   display: flex;
   align-items: center;
   padding: 0.75rem 1.5rem;
-  color: var(--text-color);
+  color: var(--color-dark-text);
   text-decoration: none;
   border-left: 3px solid transparent;
   transition: all 0.2s;
@@ -87,13 +87,13 @@
 }
 
 .menu li a:hover {
-  background-color: var(--surface-hover);
+  background-color: rgba(255, 255, 255, 0.06);
 }
 
 .menu li a.active {
-  background-color: var(--primary-50);
-  color: var(--primary-color);
-  border-left-color: var(--primary-color);
+  background-color: color-mix(in srgb, var(--p-primary-color) 14%, transparent);
+  color: var(--p-primary-color);
+  border-left-color: var(--p-primary-color);
   font-weight: 600;
 }
 
@@ -123,8 +123,6 @@
   left: 0;
   width: 280px;
   height: 100%;
-  /* Use the app's own color: --surface-card is a PrimeNG 16 variable that the
-     current Aura theme no longer defines, so the panel was see-through. */
   background-color: var(--color-dark-bg);
   border-right: 1px solid var(--color-card-border);
   box-shadow: 4px 0 16px rgba(0, 0, 0, 0.5);

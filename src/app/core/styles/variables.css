@@ -5,6 +5,7 @@
   /* Colors - Dark Theme */
   --color-dark-bg: #202124;
   --color-dark-text: #e8eaed;
+  --color-text-secondary: rgba(255, 255, 255, 0.7);
   
   /* Colors - Light Theme */
   --color-light-bg: #ffffff;
@@ -23,6 +24,9 @@
   --color-card-bg: #3c4043;
   --color-card-border: rgba(255, 255, 255, 0.1);
   --color-card-text: #e8eaed;
+
+  /* Colors - Analysis panels */
+  --color-panel-bg: #2d3035;
 
   /* Colors - Ranking */
   --color-rank-gold: #fbbf24;

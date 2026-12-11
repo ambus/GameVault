@@ -140,7 +140,7 @@ const TAB_ROUTES: Record<WishlistTab, string[]> = {
         gap: 0.5rem;
       }
       .tab-count {
-        color: var(--text-color-secondary);
+        color: var(--color-text-secondary);
         font-weight: 400;
       }
       .wishlist-grid {
@@ -159,7 +159,7 @@ const TAB_ROUTES: Record<WishlistTab, string[]> = {
       .ports-note {
         margin: 0;
         max-width: 60ch;
-        color: var(--text-color-secondary);
+        color: var(--color-text-secondary);
         font-size: 0.875rem;
       }
       .ports-error {
@@ -177,7 +177,7 @@ const TAB_ROUTES: Record<WishlistTab, string[]> = {
         justify-content: center;
         padding: 4rem;
         text-align: center;
-        color: var(--text-color-secondary);
+        color: var(--color-text-secondary);
       }
       .empty-state p {
         max-width: 50ch;
@@ -190,7 +190,7 @@ const TAB_ROUTES: Record<WishlistTab, string[]> = {
       .empty-state h3 {
         margin: 0;
         font-size: 1.5rem;
-        color: var(--text-color);
+        color: var(--color-dark-text);
       }
     `,
   ],

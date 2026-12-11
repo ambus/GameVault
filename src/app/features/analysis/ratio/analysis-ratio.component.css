@@ -5,7 +5,7 @@
   max-width: 1200px;
   margin: 0 auto;
   padding: 1.5rem 1rem;
-  color: var(--text-color, #e8eaed);
+  color: var(--color-dark-text);
 }
 
 @media (min-width: 768px) {
@@ -63,7 +63,7 @@
   display: flex;
   align-items: center;
   gap: 1rem;
-  background-color: var(--surface-card, #2d3035);
+  background-color: var(--color-panel-bg);
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 12px;
   padding: 1.25rem;
@@ -138,7 +138,7 @@
   display: flex;
   flex-direction: column;
   gap: 1rem;
-  background-color: var(--surface-card, #2d3035);
+  background-color: var(--color-panel-bg);
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 12px;
   padding: 1rem 1.25rem;
@@ -194,19 +194,19 @@
 
 .mode-btn:focus-visible {
   outline: none;
-  box-shadow: 0 0 0 2px var(--primary-color, #3b82f6);
+  box-shadow: 0 0 0 2px #3b82f6;
 }
 
 .mode-btn.active {
-  background: var(--primary-color, #3b82f6);
+  background: #3b82f6;
   color: #ffffff;
-  border-color: var(--primary-color, #3b82f6);
+  border-color: #3b82f6;
   box-shadow: 0 2px 8px rgba(59, 130, 246, 0.35);
 }
 
 /* Chart Card */
 .chart-card {
-  background-color: var(--surface-card, #2d3035);
+  background-color: var(--color-panel-bg);
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 12px;
   padding: 1.5rem;
@@ -224,7 +224,7 @@
   margin: 0;
   font-size: 1.25rem;
   font-weight: 600;
-  color: var(--text-color, #e8eaed);
+  color: var(--color-dark-text);
 }
 
 .chart-hint {
@@ -256,7 +256,7 @@
   display: flex;
   flex-direction: column;
   gap: 1.25rem;
-  background-color: var(--surface-card, #2d3035);
+  background-color: var(--color-panel-bg);
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 12px;
   padding: 1.5rem;
@@ -325,7 +325,7 @@
 
 .btn-close:focus-visible {
   outline: none;
-  box-shadow: 0 0 0 2px var(--primary-color, #3b82f6);
+  box-shadow: 0 0 0 2px #3b82f6;
 }
 
 .period-summary-row {

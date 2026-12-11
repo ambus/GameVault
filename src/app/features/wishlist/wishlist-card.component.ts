@@ -277,7 +277,7 @@ import { formatCheckedAt } from './wishlist-ports.utils';
         flex: 1;
       }
       .link-text {
-        color: var(--primary-color);
+        color: var(--p-primary-color);
         text-decoration: none;
         overflow: hidden;
         text-overflow: ellipsis;
@@ -289,13 +289,13 @@ import { formatCheckedAt } from './wishlist-ports.utils';
       .comment-section {
         margin-top: -0.25rem;
         padding-left: 0.5rem;
-        border-left: 2px solid var(--primary-color);
+        border-left: 2px solid var(--p-primary-color);
       }
       .comment-text {
         margin: 0;
         font-size: 0.875rem;
         font-style: italic;
-        color: var(--text-color-secondary);
+        color: var(--color-text-secondary);
       }
       .port-status {
         display: flex;
@@ -317,7 +317,7 @@ import { formatCheckedAt } from './wishlist-ports.utils';
         align-items: center;
         gap: 0.25rem;
         margin-left: auto;
-        color: var(--primary-color);
+        color: var(--p-primary-color);
         text-decoration: none;
       }
       .port-link:hover {
@@ -330,7 +330,7 @@ import { formatCheckedAt } from './wishlist-ports.utils';
         display: inline-flex;
         align-items: center;
         gap: 0.4rem;
-        color: var(--text-color-secondary);
+        color: var(--color-text-secondary);
       }
     `,
   ],

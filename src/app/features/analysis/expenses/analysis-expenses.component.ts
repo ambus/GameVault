@@ -60,7 +60,7 @@ import { GamesStore } from '../../games/games.store';
       }
 
       .chart-container {
-        background-color: var(--surface-card);
+        background-color: var(--color-panel-bg);
         padding: 1.5rem;
         border-radius: 12px;
         box-shadow: 0 4px 10px rgba(0, 0, 0, 0.03);
@@ -71,11 +71,11 @@ import { GamesStore } from '../../games/games.store';
         margin-top: 0;
         margin-bottom: 1.5rem;
         font-size: 1.25rem;
-        color: var(--text-color);
+        color: var(--color-dark-text);
       }
 
       .details-container {
-        background-color: var(--surface-card);
+        background-color: var(--color-panel-bg);
         padding: 1.5rem;
         border-radius: 12px;
         box-shadow: 0 4px 10px rgba(0, 0, 0, 0.03);
@@ -96,8 +96,8 @@ import { GamesStore } from '../../games/games.store';
 
       .btn-close {
         background: transparent;
-        border: 1px solid var(--primary-color);
-        color: var(--primary-color);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        color: rgba(255, 255, 255, 0.8);
         padding: 0.5rem 1rem;
         border-radius: 6px;
         cursor: pointer;
@@ -105,7 +105,7 @@ import { GamesStore } from '../../games/games.store';
       }
 
       .btn-close:hover {
-        background: var(--primary-color);
+        background: rgba(255, 255, 255, 0.1);
         color: #fff;
       }
 
