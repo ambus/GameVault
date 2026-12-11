@@ -21,14 +21,16 @@
   letter-spacing: 0.5px;
 }
 
-/* Header is fixed at the top (handled by app-header styles, but we need to reserve space if it was fixed) 
-   Actually, flex column handles it naturally if header is not absolute.
-   But user wants shadows to match. app-header has sticky/fixed positioning usually.
-*/
+/* The page itself never scrolls (only .router-container does), so sticky keeps
+   the header exactly where the flex column puts it. It must still be sticky:
+   Safari 26 on iPhone blurs the top of the screen under the status bar unless
+   it finds a fixed or sticky element with a solid background along the top
+   edge, and that blur covers the menu and logout buttons. */
 .fixed-header {
   z-index: 1000;
   box-shadow: 0 2px 4px var(--color-shadow-medium);
-  position: relative; /* Ensure it stacks above content */
+  position: sticky;
+  top: 0;
 }
 
 .layout-body {
