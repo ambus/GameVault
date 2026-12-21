@@ -38,7 +38,7 @@ export class GamesStore {
   readonly query = signal('');
   readonly filters = signal<GamesFilters>({});
   readonly sortBy = signal<{ field: string; direction: 'asc' | 'desc' }>({
-    field: 'purchaseDate',
+    field: 'releaseDate',
     direction: 'desc',
   });
 

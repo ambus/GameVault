@@ -63,120 +63,151 @@
     <div id="games-filters-panel" class="filters-panel">
       <div class="sort-section">
         <div class="section-label">Sortowanie</div>
-        <div class="sort-row">
-          <p-select
-            [options]="sortByOptions"
-            [(ngModel)]="selectedSortByValue"
-            (ngModelChange)="onSortByChange($event)"
-            placeholder="Sortuj według"
-            optionLabel="label"
-            optionValue="value"
-            styleClass="filter-dropdown sort-dropdown"
-          ></p-select>
+        <div class="filters-row">
+          <div class="filter-field">
+            <label for="filter-sort-by">Sortuj według</label>
+            <p-select
+              inputId="filter-sort-by"
+              [options]="sortByOptions"
+              [(ngModel)]="selectedSortByValue"
+              (ngModelChange)="onSortByChange($event)"
+              optionLabel="label"
+              optionValue="value"
+              [fluid]="true"
+            ></p-select>
+          </div>
 
-          <p-select
-            [options]="sortDirectionOptions"
-            [(ngModel)]="selectedSortDirectionValue"
-            (ngModelChange)="onSortDirectionChange($event)"
-            placeholder="Kierunek"
-            optionLabel="label"
-            optionValue="value"
-            styleClass="filter-dropdown sort-direction-dropdown"
-          ></p-select>
+          <div class="filter-field">
+            <label for="filter-sort-direction">Kolejność</label>
+            <p-select
+              inputId="filter-sort-direction"
+              [options]="sortDirectionOptions"
+              [(ngModel)]="selectedSortDirectionValue"
+              (ngModelChange)="onSortDirectionChange($event)"
+              optionLabel="label"
+              optionValue="value"
+              [fluid]="true"
+            ></p-select>
+          </div>
         </div>
       </div>
 
       <div class="filters-section">
         <div class="section-label">Filtry</div>
         <div class="filters-row">
-          <p-select
-            [options]="typeOptions"
-            [(ngModel)]="selectedTypeValue"
-            (ngModelChange)="onTypeChange($event)"
-            placeholder="Rodzaj"
-            [showClear]="true"
-            optionLabel="label"
-            optionValue="value"
-            styleClass="filter-dropdown"
-          ></p-select>
+          <div class="filter-field">
+            <label for="filter-type">Rodzaj</label>
+            <p-select
+              inputId="filter-type"
+              [options]="typeOptions"
+              [(ngModel)]="selectedTypeValue"
+              (ngModelChange)="onTypeChange($event)"
+              [showClear]="true"
+              optionLabel="label"
+              optionValue="value"
+              [fluid]="true"
+            ></p-select>
+          </div>
 
-          <p-select
-            [options]="genreOptions"
-            [(ngModel)]="selectedGenreValue"
-            (ngModelChange)="onGenreChange($event)"
-            placeholder="Wybierz gatunek"
-            [showClear]="true"
-            optionLabel="label"
-            optionValue="value"
-            styleClass="filter-dropdown"
-          ></p-select>
+          <div class="filter-field">
+            <label for="filter-genre">Gatunek</label>
+            <p-select
+              inputId="filter-genre"
+              [options]="genreOptions"
+              [(ngModel)]="selectedGenreValue"
+              (ngModelChange)="onGenreChange($event)"
+              [showClear]="true"
+              optionLabel="label"
+              optionValue="value"
+              [fluid]="true"
+            ></p-select>
+          </div>
 
-          <p-select
-            [options]="platformOptions"
-            [(ngModel)]="selectedPlatformValue"
-            (ngModelChange)="onPlatformChange($event)"
-            placeholder="Wybierz platformę"
-            [showClear]="true"
-            optionLabel="label"
-            optionValue="value"
-            styleClass="filter-dropdown"
-          ></p-select>
+          <div class="filter-field">
+            <label for="filter-platform">Platforma</label>
+            <p-select
+              inputId="filter-platform"
+              [options]="platformOptions"
+              [(ngModel)]="selectedPlatformValue"
+              (ngModelChange)="onPlatformChange($event)"
+              [showClear]="true"
+              optionLabel="label"
+              optionValue="value"
+              [fluid]="true"
+            ></p-select>
+          </div>
 
-          <p-select
-            [options]="ratingOptions"
-            [(ngModel)]="selectedRatingValue"
-            (ngModelChange)="onRatingChange($event)"
-            placeholder="Min. ocena"
-            [showClear]="true"
-            optionLabel="label"
-            optionValue="value"
-            styleClass="filter-dropdown"
-          ></p-select>
+          <div class="filter-field">
+            <label for="filter-rating">Minimalna ocena</label>
+            <p-select
+              inputId="filter-rating"
+              [options]="ratingOptions"
+              [(ngModel)]="selectedRatingValue"
+              (ngModelChange)="onRatingChange($event)"
+              [showClear]="true"
+              optionLabel="label"
+              optionValue="value"
+              [fluid]="true"
+            ></p-select>
+          </div>
 
-          <p-select
-            [options]="isBorrowedOptions"
-            [(ngModel)]="selectedIsBorrowedValue"
-            (ngModelChange)="onIsBorrowedChange($event)"
-            placeholder="Pożyczona komuś"
-            [showClear]="true"
-            optionLabel="label"
-            optionValue="value"
-            styleClass="filter-dropdown"
-          ></p-select>
+          <div class="filter-field">
+            <label for="filter-is-borrowed">Pożyczona komuś</label>
+            <p-select
+              inputId="filter-is-borrowed"
+              [options]="isBorrowedOptions"
+              [(ngModel)]="selectedIsBorrowedValue"
+              (ngModelChange)="onIsBorrowedChange($event)"
+              [showClear]="true"
+              optionLabel="label"
+              optionValue="value"
+              [fluid]="true"
+            ></p-select>
+          </div>
 
-          <p-select
-            [options]="isBorrowedFromOptions"
-            [(ngModel)]="selectedIsBorrowedFromValue"
-            (ngModelChange)="onIsBorrowedFromChange($event)"
-            placeholder="Pożyczona od kogoś"
-            [showClear]="true"
-            optionLabel="label"
-            optionValue="value"
-            styleClass="filter-dropdown"
-          ></p-select>
+          <div class="filter-field">
+            <label for="filter-is-borrowed-from">Pożyczona od kogoś</label>
+            <p-select
+              inputId="filter-is-borrowed-from"
+              [options]="isBorrowedFromOptions"
+              [(ngModel)]="selectedIsBorrowedFromValue"
+              (ngModelChange)="onIsBorrowedFromChange($event)"
+              [showClear]="true"
+              optionLabel="label"
+              optionValue="value"
+              [fluid]="true"
+            ></p-select>
+          </div>
 
-          <p-select
-            [options]="statusOptions"
-            [(ngModel)]="selectedStatusValue"
-            (ngModelChange)="onStatusChange($event)"
-            placeholder="Status"
-            [showClear]="true"
-            optionLabel="label"
-            optionValue="value"
-            styleClass="filter-dropdown"
-          ></p-select>
+          <div class="filter-field">
+            <label for="filter-status">Status</label>
+            <p-select
+              inputId="filter-status"
+              [options]="statusOptions"
+              [(ngModel)]="selectedStatusValue"
+              (ngModelChange)="onStatusChange($event)"
+              [showClear]="true"
+              optionLabel="label"
+              optionValue="value"
+              [fluid]="true"
+            ></p-select>
+          </div>
 
-          <p-autocomplete
-            [(ngModel)]="selectedTagsValue"
-            (ngModelChange)="onTagsChange($event)"
-            [suggestions]="tagSuggestions"
-            (completeMethod)="onTagSearch($event)"
-            placeholder="Wybierz tagi"
-            [multiple]="true"
-            [typeahead]="true"
-            [showClear]="true"
-            styleClass="filter-dropdown"
-          ></p-autocomplete>
+          <div class="filter-field">
+            <label for="filter-tags">Tagi</label>
+            <p-autocomplete
+              inputId="filter-tags"
+              [(ngModel)]="selectedTagsValue"
+              (ngModelChange)="onTagsChange($event)"
+              [suggestions]="tagSuggestions"
+              (completeMethod)="onTagSearch($event)"
+              placeholder="Wybierz tagi"
+              [multiple]="true"
+              [typeahead]="true"
+              [showClear]="true"
+              [fluid]="true"
+            ></p-autocomplete>
+          </div>
         </div>
       </div>
     </div>

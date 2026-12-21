@@ -56,8 +56,8 @@ function getRatingOptions(): FilterOption[] {
 function getIsBorrowedOptions(): FilterOption[] {
   return [
     { label: 'Wszystkie', value: null },
-    { label: 'Pożyczona komuś', value: true },
-    { label: 'Nie pożyczona komuś', value: false },
+    { label: 'Tak', value: true },
+    { label: 'Nie', value: false },
   ];
 }
 
@@ -67,8 +67,8 @@ function getIsBorrowedOptions(): FilterOption[] {
 function getIsBorrowedFromOptions(): FilterOption[] {
   return [
     { label: 'Wszystkie', value: null },
-    { label: 'Pożyczona od kogoś', value: true },
-    { label: 'Własna (nie pożyczona)', value: false },
+    { label: 'Tak', value: true },
+    { label: 'Nie, własna', value: false },
   ];
 }
 
@@ -121,8 +121,8 @@ export class GamesFiltersComponent {
   selectedIsBorrowedFromValue: boolean | null = null;
   selectedStatusValue: string | null = null;
   selectedTagsValue: string[] = [];
-  selectedSortByValue: string = 'purchaseDate';
-  selectedSortDirectionValue: 'asc' | 'desc' = 'desc';
+  selectedSortByValue = this.store.sortBy().field;
+  selectedSortDirectionValue = this.store.sortBy().direction;
 
   readonly sortByOptions = [
     { label: 'Nazwa', value: 'name' },

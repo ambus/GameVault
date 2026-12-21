@@ -61,6 +61,24 @@ describe('GamesStore', () => {
     expect(store.loadFailed()).toBe(false);
   });
 
+  it('powinien domyślnie sortować od najnowszej premiery, a gry bez daty dawać na koniec', () => {
+    // Arrange
+    watchAll = vi.fn(() =>
+      of<Game[]>([
+        { id: 'old', name: 'A', releaseDate: '2019-10-31', purchaseDate: '2026-01-01' },
+        { id: 'undated', name: 'B', purchaseDate: '2026-12-01' },
+        { id: 'new', name: 'C', releaseDate: '2026-03-31', purchaseDate: '2025-01-01' },
+      ]),
+    );
+    const store = createStore();
+
+    // Act
+    TestBed.tick();
+
+    // Assert
+    expect(store.filteredGames().map((game) => game.id)).toEqual(['new', 'old', 'undated']);
+  });
+
   it('nie powinien nasłuchiwać listy gier bez zalogowania', () => {
     // Arrange
     isAuthenticated.set(false);

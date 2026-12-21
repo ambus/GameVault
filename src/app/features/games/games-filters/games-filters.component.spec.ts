@@ -53,6 +53,28 @@ describe('GamesFiltersComponent', () => {
     expect(element().querySelector('.filters-panel')).toBeNull();
   });
 
+  it('podpisuje każde pole, więc widać, który filtr pożyczenia jest który', () => {
+    toggle().click();
+    fixture.detectChanges();
+
+    const labels = [...element().querySelectorAll<HTMLLabelElement>('.filter-field label')];
+    expect(labels.map((label) => label.textContent?.trim())).toEqual([
+      'Sortuj według',
+      'Kolejność',
+      'Rodzaj',
+      'Gatunek',
+      'Platforma',
+      'Minimalna ocena',
+      'Pożyczona komuś',
+      'Pożyczona od kogoś',
+      'Status',
+      'Tagi',
+    ]);
+    for (const label of labels) {
+      expect(element().querySelector(`[id="${label.htmlFor}"]`)).not.toBeNull();
+    }
+  });
+
   it('pokazuje włączone filtry i ich liczbę przy zamkniętym panelu', () => {
     filters.set({ status: 'completed', tags: ['coop'] });
     fixture.detectChanges();

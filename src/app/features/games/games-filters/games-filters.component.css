@@ -156,41 +156,21 @@
   letter-spacing: 0.5px;
 }
 
-.sort-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 1rem;
-  align-items: center;
-}
-
 .filters-row {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr));
   gap: 1rem;
-  align-items: center;
 }
 
-.filter-dropdown {
-  min-width: 200px;
-  flex: 1 1 auto;
+.filter-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  min-width: 0;
 }
 
-.sort-dropdown {
-  min-width: 180px;
-}
-
-.sort-direction-dropdown {
-  min-width: 150px;
-}
-
-@media (max-width: 768px) {
-  .sort-row,
-  .filters-row {
-    flex-direction: column;
-  }
-
-  .filter-dropdown {
-    width: 100%;
-    min-width: 100%;
-  }
+.filter-field label {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--color-rank-muted-text);
 }
