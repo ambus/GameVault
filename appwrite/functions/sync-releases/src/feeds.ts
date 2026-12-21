@@ -2,13 +2,13 @@ import { Client, TablesDB } from 'node-appwrite';
 
 /** Kontekst wywołania funkcji Appwrite (tylko używane pola). */
 export interface FunctionContext {
-  req: { headers: Record<string, string | undefined> };
+  req: { headers: Record<string, string | undefined>; bodyText?: string };
   res: { json: (body: unknown, status?: number) => unknown };
   log: (message: string) => void;
   error: (message: string) => void;
 }
 
-export type ReleaseFeedId = 'nintendo' | 'stores' | 'ports';
+export type ReleaseFeedId = 'nintendo' | 'stores' | 'ports' | 'gameInfo';
 
 export interface ReleaseFeed<Item, Sources = unknown> {
   fetchedAt: string;

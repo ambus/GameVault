@@ -8,6 +8,7 @@ import { MessageModule } from 'primeng/message';
 import { ProgressSpinnerModule } from 'primeng/progressspinner';
 import { TabsModule } from 'primeng/tabs';
 import { WishlistCardComponent } from './wishlist-card.component';
+import { GameInfoStore } from '../game-info/game-info.store';
 import { WishlistStore } from './wishlist.store';
 import { WishlistItem, WishlistTab } from './wishlist.types';
 import { formatCheckedAt } from './wishlist-ports.utils';
@@ -69,6 +70,7 @@ const TAB_ROUTES: Record<WishlistTab, string[]> = {
             @for (item of items(); track item.id) {
               <app-wishlist-card
                 [item]="item"
+                [info]="gameInfoById().get(item.id)?.igdb ?? null"
                 (cardClick)="onEdit(item.id)"
                 (remove)="onRemove($event)"
                 (moveToGames)="onMoveToGames($event)"
@@ -115,6 +117,7 @@ const TAB_ROUTES: Record<WishlistTab, string[]> = {
             @for (entry of portEntries(); track entry.item.id) {
               <app-wishlist-card
                 [item]="entry.item"
+                [info]="gameInfoById().get(entry.item.id)?.igdb ?? null"
                 [portStatus]="entry.status"
                 (cardClick)="onEdit(entry.item.id)"
                 (remove)="onRemove($event)"
@@ -198,6 +201,7 @@ const TAB_ROUTES: Record<WishlistTab, string[]> = {
 })
 export class WishlistListComponent {
   private readonly store = inject(WishlistStore);
+  readonly gameInfoById = inject(GameInfoStore).entriesById;
   private readonly router = inject(Router);
   private readonly confirmationService = inject(ConfirmationService);
   private readonly messageService = inject(MessageService);

@@ -4,11 +4,13 @@ import { SkeletonModule } from 'primeng/skeleton';
 import { Tooltip } from 'primeng/tooltip';
 import { formatDisplayDate } from '../../../core/utils/date.utils';
 import { resolveImageUrl } from '../../../core/utils/image.utils';
+import { GameInfoSummaryComponent } from '../../game-info/game-info-summary.component';
+import { GameInfo } from '../../game-info/game-info.types';
 import { Game, isDlc } from '../games.types';
 
 @Component({
   selector: 'app-game-card',
-  imports: [CardModule, SkeletonModule, Tooltip],
+  imports: [CardModule, SkeletonModule, Tooltip, GameInfoSummaryComponent],
   templateUrl: './game-card.component.html',
   styleUrl: './game-card.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -19,6 +21,8 @@ export class GameCardComponent {
   parentGameName = input<string | null>(null);
   /** Liczba DLC podpiętych do gry */
   dlcCount = input(0);
+  /** Oceny i czas przejścia z IGDB */
+  info = input<GameInfo | null>(null);
   cardClick = output<Game>();
 
   readonly isDlc = computed(() => isDlc(this.game()));

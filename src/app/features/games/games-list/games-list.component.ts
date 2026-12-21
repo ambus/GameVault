@@ -8,6 +8,7 @@ import {
 } from '@angular/core';
 import { Router } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
+import { GameInfoStore } from '../../game-info/game-info.store';
 import { GameCardComponent } from '../game-card/game-card.component';
 import { GamesFiltersComponent } from '../games-filters/games-filters.component';
 import { GamesStore } from '../games.store';
@@ -33,6 +34,7 @@ export class GamesListComponent {
   readonly hasAnyGames = computed(() => this.store.games().length > 0);
   readonly gamesById = this.store.gamesById;
   readonly dlcsByParentId = this.store.dlcsByParentId;
+  readonly gameInfoById = inject(GameInfoStore).entriesById;
 
   readonly displayedGames = computed(() => {
     // Zawsze używamy filteredGames z store, który uwzględnia filtry i wyszukiwanie

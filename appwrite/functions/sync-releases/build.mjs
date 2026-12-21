@@ -11,6 +11,7 @@ const entries = {
   'sync-nintendo-releases': 'src/nintendo.ts',
   'sync-store-releases': 'src/stores.ts',
   'check-switch-ports': 'src/ports.ts',
+  'sync-game-info': 'src/game-info.ts',
 };
 
 await Promise.all(

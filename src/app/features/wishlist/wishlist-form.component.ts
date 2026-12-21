@@ -4,6 +4,8 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { ProgressSpinnerModule } from 'primeng/progressspinner';
+import { GameInfoPanelComponent } from '../game-info/game-info-panel.component';
+import { GameInfoStore } from '../game-info/game-info.store';
 import { DynamicFormComponent } from '../shared/dynamic-form/dynamic-form.component';
 import { PORT_WATCH_FORM_FIELDS, WISHLIST_FORM_FIELDS } from './schema/wishlist-form.schema';
 import { WishlistStore } from './wishlist.store';
@@ -21,7 +23,13 @@ const FORM_TITLES: Record<WishlistFormMode, { add: string; edit: string }> = {
 @Component({
   standalone: true,
   selector: 'app-wishlist-form',
-  imports: [CommonModule, DynamicFormComponent, ProgressSpinnerModule, ButtonModule],
+  imports: [
+    CommonModule,
+    DynamicFormComponent,
+    GameInfoPanelComponent,
+    ProgressSpinnerModule,
+    ButtonModule,
+  ],
   template: `
     <div class="form-container">
       <div class="form-header">
@@ -59,6 +67,10 @@ const FORM_TITLES: Record<WishlistFormMode, { add: string; edit: string }> = {
         (submitted)="onSubmit($event)"
         (formCancel)="onCancel()"
       />
+
+      @if (selectedItem(); as item) {
+        <app-game-info-panel [recordId]="item.id" [title]="item.name" />
+      }
 
       <div class="form-actions">
         <p-button
@@ -119,6 +131,7 @@ const FORM_TITLES: Record<WishlistFormMode, { add: string; edit: string }> = {
 })
 export class WishlistFormComponent {
   private readonly store = inject(WishlistStore);
+  private readonly gameInfoStore = inject(GameInfoStore);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly messageService = inject(MessageService);
@@ -140,6 +153,7 @@ export class WishlistFormComponent {
     ? `wishlist_${this.id}${this.moveDraft ? '_move' : ''}`
     : `wishlist_new${this.route.snapshot.data['awaitingPort'] === true ? '_port' : ''}`;
   loading = this.store.loading;
+  readonly selectedItem = this.store.selectedItem;
 
   readonly mode = computed<WishlistFormMode>(() => {
     if (this.moveDraft) {
@@ -177,10 +191,16 @@ export class WishlistFormComponent {
     const mode = this.mode();
     const item = { ...data, id: this.id, awaitingPort: mode === 'port' } as WishlistItem;
     const restoreDraft = this.dynamicForm().takeDraft();
+    const isTitleNew = !this.id || item.name !== this.store.selectedItem()?.name;
     void this.store.upsert(item).then((isSaved) => {
       if (!isSaved) {
         restoreDraft();
-      } else if (mode === 'moveToWishlist') {
+        return;
+      }
+      if (isTitleNew) {
+        void this.gameInfoStore.sync();
+      }
+      if (mode === 'moveToWishlist') {
         this.messageService.add({
           severity: 'success',
           summary: 'Przeniesiono',

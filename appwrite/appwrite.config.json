@@ -100,6 +100,26 @@
                 "rows.write"
             ],
             "path": "functions/sync-releases/dist/check-switch-ports"
+        },
+        {
+            "$id": "sync-game-info",
+            "name": "sync-game-info",
+            "runtime": "node-24",
+            "execute": [
+                "user:owner"
+            ],
+            "events": [],
+            "schedule": "0 3 * * *",
+            "timeout": 120,
+            "enabled": true,
+            "logging": true,
+            "entrypoint": "main.cjs",
+            "commands": "",
+            "scopes": [
+                "rows.read",
+                "rows.write"
+            ],
+            "path": "functions/sync-releases/dist/sync-game-info"
         }
     ],
     "sites": [

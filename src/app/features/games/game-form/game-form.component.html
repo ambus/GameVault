@@ -16,6 +16,10 @@
     (submitted)="onSubmitted($event)"
   ></app-dynamic-form>
 
+  @if (editingId(); as id) {
+    <app-game-info-panel [recordId]="id" [title]="gameName()" />
+  }
+
   @if (isEditing() && !isEditedGameDlc()) {
     <p-card styleClass="dlc-section">
       <div class="dlc-section-header">

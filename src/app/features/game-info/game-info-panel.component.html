@@ -1,0 +1,101 @@
+<p-card>
+  <div class="panel-header">
+    <h3 class="panel-title">Oceny i czas przejścia</h3>
+    <p-button
+      [label]="info() ? 'Zmień grę' : 'Wskaż grę'"
+      icon="pi pi-search"
+      size="small"
+      [outlined]="true"
+      (onClick)="openDialog()"
+    />
+  </div>
+
+  @if (info(); as game) {
+    @if (details().length) {
+      <dl class="details">
+        @for (detail of details(); track detail.label) {
+          <div class="detail">
+            <dt>{{ detail.label }}</dt>
+            <dd>
+              {{ detail.value }}
+              @if (detail.note) {
+                <span class="detail-note">{{ detail.note }}</span>
+              }
+            </dd>
+          </div>
+        }
+      </dl>
+    } @else {
+      <p class="panel-note">IGDB nie ma jeszcze ocen ani czasu przejścia tej gry.</p>
+    }
+    <p class="panel-note">
+      Źródło: IGDB,
+      <a [href]="game.url" target="_blank" rel="noopener">{{ game.name }}</a>
+    </p>
+  } @else if (entry()?.isManual) {
+    <p class="panel-note">Dane tej gry są wyłączone.</p>
+  } @else if (entry()) {
+    <p class="panel-note">Nie znaleziono tej gry w IGDB. Możesz ją wskazać samodzielnie.</p>
+  } @else {
+    <p class="panel-note">Dane pojawią się po najbliższym sprawdzeniu w IGDB.</p>
+  }
+</p-card>
+
+<p-dialog
+  header="Wskaż grę w IGDB"
+  [visible]="dialogVisible()"
+  (visibleChange)="dialogVisible.set($event)"
+  [modal]="true"
+  [draggable]="false"
+  [style]="{ width: '32rem' }"
+>
+  <form class="search-form" (ngSubmit)="search()">
+    <input
+      pInputText
+      name="igdb-query"
+      aria-label="Tytuł gry, najlepiej angielski"
+      placeholder="Tytuł gry, najlepiej angielski"
+      [ngModel]="query()"
+      (ngModelChange)="query.set($event)"
+    />
+    <p-button type="submit" label="Szukaj" [loading]="searching()" />
+  </form>
+
+  @if (error(); as message) {
+    <p class="p-error" role="alert">{{ message }}</p>
+  }
+
+  @if (candidates(); as games) {
+    <ul class="candidates">
+      @for (game of games; track game.id) {
+        <li>
+          <button
+            type="button"
+            class="candidate"
+            [class.selected]="game.id === info()?.id"
+            [disabled]="saving()"
+            (click)="choose(game.id)"
+          >
+            <span class="candidate-name">{{ game.name }}</span>
+            <span class="candidate-meta">{{ describe(game) }}</span>
+          </button>
+        </li>
+      } @empty {
+        <li class="panel-note">Brak wyników. Spróbuj angielskiego tytułu.</li>
+      }
+    </ul>
+  }
+
+  <ng-template pTemplate="footer">
+    @if (info()) {
+      <p-button
+        label="Nie pokazuj danych"
+        severity="secondary"
+        [text]="true"
+        [disabled]="saving()"
+        (onClick)="choose(null)"
+      />
+    }
+    <p-button label="Zamknij" severity="secondary" (onClick)="dialogVisible.set(false)" />
+  </ng-template>
+</p-dialog>

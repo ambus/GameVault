@@ -20,6 +20,8 @@ import { TagModule } from 'primeng/tag';
 import { PricePrivacyService } from '../../../core/privacy/price-privacy.service';
 import { formatDisplayDate } from '../../../core/utils/date.utils';
 import { resolveImageUrl } from '../../../core/utils/image.utils';
+import { GameInfoPanelComponent } from '../../game-info/game-info-panel.component';
+import { GameInfoStore } from '../../game-info/game-info.store';
 import { DynamicFormComponent } from '../../shared/dynamic-form/dynamic-form.component';
 import { DynamicFieldConfig } from '../../shared/dynamic-form/dynamic-form.types';
 import { GamesStore } from '../games.store';
@@ -45,6 +47,7 @@ interface GameFormNavigationState {
   selector: 'app-game-form',
   imports: [
     DynamicFormComponent,
+    GameInfoPanelComponent,
     ButtonModule,
     CardModule,
     DialogModule,
@@ -60,6 +63,7 @@ interface GameFormNavigationState {
 export class GameFormComponent {
   private readonly store = inject(GamesStore);
   private readonly wishlistStore = inject(WishlistStore);
+  private readonly gameInfoStore = inject(GameInfoStore);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly fb = inject(FormBuilder);
@@ -193,11 +197,17 @@ export class GameFormComponent {
     }
     const restoreDraft = this.dynamicForm()?.takeDraft();
     const wishlistId = this.wishlistIdToRemove();
+    const isTitleNew = !id || game.name !== this.store.selectedGame()?.name;
     void this.store.upsert(game).then((isSaved) => {
       if (!isSaved) {
         restoreDraft?.();
-      } else if (wishlistId) {
+        return;
+      }
+      if (wishlistId) {
         this.wishlistStore.remove(wishlistId);
+      }
+      if (isTitleNew) {
+        void this.gameInfoStore.sync();
       }
     });
 

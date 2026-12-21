@@ -8,6 +8,7 @@
           [game]="game"
           [parentGameName]="game.parentGameId ? (gamesById().get(game.parentGameId)?.name ?? null) : null"
           [dlcCount]="dlcsByParentId().get(game.id)?.length ?? 0"
+          [info]="gameInfoById().get(game.id)?.igdb ?? null"
           (cardClick)="onRowClick($event)"
         ></app-game-card>
       }

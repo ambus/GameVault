@@ -5,13 +5,15 @@ import { CardModule } from 'primeng/card';
 import { TagModule } from 'primeng/tag';
 import { TooltipModule } from 'primeng/tooltip';
 import { formatDisplayDate } from '../../core/utils/date.utils';
+import { GameInfoSummaryComponent } from '../game-info/game-info-summary.component';
+import { GameInfo } from '../game-info/game-info.types';
 import { PortStatus, WishlistItem } from './wishlist.types';
 import { formatCheckedAt } from './wishlist-ports.utils';
 
 @Component({
   standalone: true,
   selector: 'app-wishlist-card',
-  imports: [CommonModule, CardModule, TooltipModule, ButtonModule, TagModule],
+  imports: [CommonModule, CardModule, TooltipModule, ButtonModule, TagModule, GameInfoSummaryComponent],
   template: `
     <p-card
       styleClass="game-card"
@@ -139,6 +141,8 @@ import { formatCheckedAt } from './wishlist-ports.utils';
             <img [src]="item().coverImage" [alt]="item().name" />
           </div>
         }
+
+        <app-game-info-summary [info]="info()" />
 
         <div class="game-info">
           @if (item().releaseDate) {
@@ -338,6 +342,8 @@ import { formatCheckedAt } from './wishlist-ports.utils';
 })
 export class WishlistCardComponent {
   item = input.required<WishlistItem>();
+  /** Oceny i czas przejścia z IGDB */
+  readonly info = input<GameInfo | null>(null);
   /** Tylko dla gier czekających na port */
   portStatus = input<PortStatus | null>(null);
   cardClick = output<WishlistItem>();
