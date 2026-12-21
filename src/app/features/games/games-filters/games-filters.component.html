@@ -116,6 +116,7 @@
               [options]="genreOptions"
               [(ngModel)]="selectedGenreValue"
               (ngModelChange)="onGenreChange($event)"
+              [filter]="true"
               [showClear]="true"
               optionLabel="label"
               optionValue="value"

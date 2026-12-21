@@ -1,5 +1,6 @@
 import { Validators } from '@angular/forms';
 import { DynamicFieldConfig } from '../../shared/dynamic-form/dynamic-form.types';
+import { GENRE_OPTIONS } from './genres';
 
 export const GAME_TYPE_FIELD_NAME = 'type';
 export const PARENT_GAME_FIELD_NAME = 'parentGameId';
@@ -39,38 +40,8 @@ export const GAME_FORM_FIELDS: DynamicFieldConfig[] = [
     name: 'genre',
     type: 'select',
     label: 'Gatunek',
-    options: [
-      { label: 'Akcja', value: 'Action' },
-      { label: 'Akcja przygodowa', value: 'Action-Adventure' },
-      { label: 'Bijatyka', value: 'Fighting' },
-      { label: 'FPS', value: 'FPS' },
-      { label: 'Horror', value: 'Horror' },
-      { label: 'Indie', value: 'Indie' },
-      { label: 'MMO', value: 'MMO' },
-      { label: 'MOBA', value: 'MOBA' },
-      { label: 'Platformówka', value: 'Platformer' },
-      { label: 'Przygodowa', value: 'Adventure' },
-      { label: 'Przygodowa point-and-click', value: 'Point-and-Click' },
-      { label: 'Puzzle', value: 'Puzzle' },
-      { label: 'Racing', value: 'Racing' },
-      { label: 'Roguelike', value: 'Roguelike' },
-      { label: 'RPG', value: 'RPG' },
-      { label: 'RPG akcji', value: 'Action-RPG' },
-      { label: 'RTS', value: 'RTS' },
-      { label: 'Sandbox', value: 'Sandbox' },
-      { label: 'Simulator', value: 'Simulator' },
-      { label: 'Sportowa', value: 'Sports' },
-      { label: 'Stealth', value: 'Stealth' },
-      { label: 'Strategia', value: 'Strategy' },
-      { label: 'Strategia turowa', value: 'Turn-Based Strategy' },
-      { label: 'Survival', value: 'Survival' },
-      { label: 'Symulacja życia', value: 'Life Simulation' },
-      { label: 'Tower Defense', value: 'Tower Defense' },
-      { label: 'TPS', value: 'TPS' },
-      { label: 'Wyścigowa', value: 'Racing' },
-      { label: 'Zręcznościowa', value: 'Arcade' },
-      { label: 'Inny', value: 'Other' },
-    ],
+    options: GENRE_OPTIONS,
+    filter: true,
     validators: [Validators.required],
   },
   {

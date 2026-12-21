@@ -6,6 +6,7 @@ import { getSaveFailedMessage } from '../../core/drafts/form-draft';
 import { parseIsoDateToLocalDate } from '../../core/utils/date.utils';
 import { GamesService } from './games.service';
 import { Game, GameType, isDlc } from './games.types';
+import { getGenreLabel } from './schema/genres';
 
 export interface GamesFilters {
   type?: GameType;
@@ -107,6 +108,7 @@ export class GamesStore {
         name.includes(q) ||
         description.includes(q) ||
         gameGenre.includes(q) ||
+        getGenreLabel(g['genre']).toLowerCase().includes(q) ||
         (parentName !== '' && parentName.includes(q));
       const matchesType = !type || (type === 'dlc') === isDlc(g);
       const matchesGenre = !genre || gameGenre === genre.toLowerCase();

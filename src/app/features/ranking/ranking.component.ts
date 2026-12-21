@@ -9,6 +9,7 @@ import { resolveImageUrl } from '../../core/utils/image.utils';
 import { GamesStore } from '../games/games.store';
 import { isDlc } from '../games/games.types';
 import { GAME_FORM_FIELDS } from '../games/schema/games-form.schema';
+import { getGenreLabel } from '../games/schema/genres';
 import {
   RankedGame,
   RankingDateField,
@@ -27,6 +28,7 @@ interface Option<T> {
 
 interface RankingRow extends RankedGame {
   coverUrl: string;
+  genreLabel: string;
   statusLabel: string;
   playtimeLabel: string;
 }
@@ -102,7 +104,9 @@ export class RankingComponent {
 
   readonly genreOptions = computed<Option<string | null>[]>(() => [
     { label: 'Wszystkie gatunki', value: null },
-    ...getUniqueValues(this.games(), 'genre').map((value) => ({ label: value, value })),
+    ...getUniqueValues(this.games(), 'genre')
+      .map((value) => ({ label: getGenreLabel(value), value }))
+      .sort((a, b) => a.label.localeCompare(b.label, 'pl')),
   ]);
 
   readonly filters = computed<RankingFilters>(() => {
@@ -126,6 +130,7 @@ export class RankingComponent {
       return {
         ...entry,
         coverUrl: resolveImageUrl(entry.game['coverImage']),
+        genreLabel: getGenreLabel(entry.game['genre']) || '-',
         statusLabel: this.statusLabels.get(String(entry.game['status'] ?? '')) ?? '-',
         playtimeLabel: typeof playtime === 'number' && playtime > 0 ? `${playtime} h` : '-',
       };
