@@ -4,8 +4,8 @@
   (visibleChange)="visible.set($event)"
   [modal]="true"
   [draggable]="false"
-  [dismissableMask]="true"
-  [style]="{ width: '32rem', maxWidth: '95vw' }"
+  [closeOnEscape]="false"
+  [style]="{ width: '32rem' }"
 >
   <form class="release-form" [formGroup]="form" (ngSubmit)="onSubmit()" id="physical-release-form">
     <div class="form-field">
@@ -49,8 +49,8 @@
           formControlName="releaseDate"
           dateFormat="dd.mm.yy"
           [showIcon]="true"
+          [fluid]="true"
           appendTo="body"
-          styleClass="w-full"
           [invalid]="isInvalid('releaseDate')"
         />
         @if (isInvalid('releaseDate')) {

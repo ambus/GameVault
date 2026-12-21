@@ -59,16 +59,15 @@
   }
 
   .form-actions {
-    flex-direction: column;
     gap: 0.5rem;
   }
 
   .form-actions p-button {
-    width: 100%;
+    flex: 1;
   }
 
-  .game-form {
-    padding-bottom: 120px;
+  .form-actions ::ng-deep .p-button {
+    width: 100%;
   }
 }
 

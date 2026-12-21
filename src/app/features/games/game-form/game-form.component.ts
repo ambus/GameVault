@@ -170,8 +170,13 @@ export class GameFormComponent {
       id: id || ''
     } as Game;
 
-    // Zamaskowana (0 zł) cena nie może nadpisać prawdziwej, jeśli użytkownik jej nie zmienił
-    if (id && !this.dynamicForm()?.isFieldDirty('purchasePrice')) {
+    // Zamaskowana (0 zł) cena nie może nadpisać prawdziwej, jeśli użytkownik jej nie zmienił.
+    // `null` = pole ceny ukryte przez zmianę wersji lub pożyczenia, więc cena ma zniknąć
+    if (
+      id &&
+      game.purchasePrice !== null &&
+      !this.dynamicForm()?.isFieldDirty('purchasePrice')
+    ) {
       game.purchasePrice = this.store.selectedGame()?.purchasePrice;
     }
     // Tylko DLC ma grę główną
@@ -238,11 +243,6 @@ export class GameFormComponent {
       form.submitForm();
     }
   }
-
-  readonly isFormInvalid = computed(() => {
-    const form = this.dynamicForm();
-    return form?.isFormInvalid ?? false;
-  });
 
   openDeleteDialog(): void {
     this.deleteForm.reset();

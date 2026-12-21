@@ -2,11 +2,14 @@ import {
   ChangeDetectionStrategy,
   ChangeDetectorRef,
   Component,
+  ElementRef,
+  computed,
   effect,
   inject,
   input,
   output,
   signal,
+  untracked,
 } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { AutoCompleteModule } from 'primeng/autocomplete';
@@ -25,6 +28,17 @@ import {
   readImageFileAsCoverDataUrl,
 } from '../../../core/utils/image.utils';
 import { DynamicFieldCondition, DynamicFieldConfig } from './dynamic-form.types';
+
+function getConditions(field: DynamicFieldConfig): DynamicFieldCondition[] {
+  if (!field.showWhen) {
+    return [];
+  }
+  if (Array.isArray(field.showWhen)) {
+    return field.showWhen;
+  }
+  return 'conditions' in field.showWhen ? field.showWhen.conditions : [field.showWhen];
+}
+
 @Component({
   standalone: true,
   selector: 'app-dynamic-form',
@@ -48,31 +62,31 @@ import { DynamicFieldCondition, DynamicFieldConfig } from './dynamic-form.types'
 export class DynamicFormComponent {
   readonly #fb = inject(FormBuilder);
   readonly #cdr = inject(ChangeDetectorRef);
+  readonly #host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   fields = input.required<DynamicFieldConfig[]>();
   initialValue = input<Record<string, unknown> | null>(null);
+  /** Id edytowanego rekordu: przejście do innego rekordu zaczyna formularz od nowa */
+  recordId = input<string | null>(null);
   submitted = output<Record<string, unknown>>();
 
   form!: FormGroup;
   readonly ratingValues = signal<Record<string, number | null>>({});
+
+  /** Zmienia się tylko z zestawem pól, a nie np. z listą opcji odświeżoną z serwera */
+  private readonly fieldNames = computed(() =>
+    this.fields()
+      .map((field) => field.name)
+      .join(),
+  );
 
   isFieldVisible(field: DynamicFieldConfig): boolean {
     if (!field.showWhen) {
       return true;
     }
 
-    let conditions: DynamicFieldCondition[] = [];
-    let logic: 'AND' | 'OR' = 'AND';
-
-    if (Array.isArray(field.showWhen)) {
-      conditions = field.showWhen;
-      logic = 'AND';
-    } else if (field.showWhen && 'conditions' in field.showWhen) {
-      conditions = field.showWhen.conditions;
-      logic = field.showWhen.logic || 'AND';
-    } else {
-      conditions = [field.showWhen];
-    }
+    const conditions = getConditions(field);
+    const logic = 'logic' in field.showWhen ? field.showWhen.logic : 'AND';
 
     const checkCondition = (condition: DynamicFieldCondition) => {
       const control = this.form.get(condition.field);
@@ -121,44 +135,53 @@ export class DynamicFormComponent {
   }
 
   constructor() {
-    // Reagowanie na zmiany fields - budowanie formularza
+    // Formularz powstaje od nowa tylko dla innego zestawu pól albo innego rekordu.
+    // Lista gier odświeża się m.in. po powrocie na kartę przeglądarki i nie może kasować wpisanych danych.
     effect(() => {
-      this.fields(); // śledzenie zmian
-      this.buildForm();
+      this.fieldNames();
+      this.recordId();
+      untracked(() => this.buildForm());
     });
 
-    // Reagowanie na zmiany initialValue - aktualizacja wartości formularza
     effect(() => {
       const value = this.initialValue();
-      if (this.form && value) {
-        const initial = { ...value };
-        const ratingUpdates: Record<string, number | null> = {};
-
-        // Konwersja stringa daty na Date dla PrimeNG Calendar
-        for (const field of this.fields()) {
-          if (
-            field.type === 'date' &&
-            typeof initial[field.name] === 'string' &&
-            initial[field.name]
-          ) {
-            initial[field.name] = parseIsoDateToLocalDate(initial[field.name]);
-          }
-
-          // Aktualizacja wartości rating
-          if (field.type === 'rating') {
-            const ratingValue = initial[field.name];
-            ratingUpdates[field.name] =
-              ratingValue !== null && ratingValue !== undefined ? Number(ratingValue) : null;
-          }
-        }
-
-        this.form.patchValue(initial);
-
-        if (Object.keys(ratingUpdates).length > 0) {
-          this.ratingValues.update((current) => ({ ...current, ...ratingUpdates }));
-        }
+      if (value) {
+        untracked(() => this.updatePristineFields(value));
       }
     });
+  }
+
+  /** Wczytuje świeże dane do pól, których użytkownik nie zmienił. */
+  private updatePristineFields(value: Record<string, unknown>): void {
+    for (const field of this.fields()) {
+      const control = this.form.get(field.name);
+      if (!control || control.dirty || !(field.name in value)) {
+        continue;
+      }
+      const nextValue = this.toControlValue(field, value[field.name]);
+      if (JSON.stringify(nextValue) !== JSON.stringify(control.value)) {
+        control.setValue(nextValue);
+      }
+    }
+  }
+
+  /** Zamienia wartość z bazy na wartość kontrolki; puste kolumny przychodzą jako `null`. */
+  private toControlValue(field: DynamicFieldConfig, value: unknown): unknown {
+    switch (field.type) {
+      case 'checkbox':
+        return value ?? false;
+      case 'tags':
+        return typeof value === 'string'
+          ? value
+              .split(',')
+              .map((tag) => tag.trim())
+              .filter((tag) => tag.length > 0)
+          : (value ?? []);
+      case 'date':
+        return typeof value === 'string' ? parseIsoDateToLocalDate(value) : (value ?? null);
+      default:
+        return value ?? null;
+    }
   }
 
   private buildForm(): void {
@@ -167,35 +190,11 @@ export class DynamicFormComponent {
     const ratingValues: Record<string, number | null> = {};
 
     for (const field of this.fields()) {
-      let value = initial[field.name];
-
-      // Dla checkboxa domyślna wartość to false
-      if (field.type === 'checkbox' && value === undefined) {
-        value = false;
-      } else if (field.type === 'checkbox' && value === null) {
-        value = false;
-      } else if (field.type === 'tags' && (value === undefined || value === null)) {
-        value = [];
-      } else if (field.type === 'tags' && typeof value === 'string') {
-        // Konwersja stringa na tablicę (jeśli zapisane jako string)
-        value = value
-          .split(',')
-          .map((tag) => tag.trim())
-          .filter((tag) => tag.length > 0);
-      } else if (value === undefined) {
-        value = null;
-      }
-
-      // Konwersja stringa daty na Date dla PrimeNG Calendar
-      if (field.type === 'date' && typeof value === 'string' && value) {
-        value = parseIsoDateToLocalDate(value);
-      }
-
+      const value = this.toControlValue(field, initial[field.name]);
       controls[field.name] = [value, field.validators ?? []];
 
-      // Inicjalizacja wartości rating
       if (field.type === 'rating') {
-        ratingValues[field.name] = value !== null && value !== undefined ? Number(value) : null;
+        ratingValues[field.name] = value !== null ? Number(value) : null;
       }
     }
 
@@ -221,38 +220,32 @@ export class DynamicFormComponent {
 
     // Subskrypcja valueChanges dla pól z warunkowym wyświetlaniem
     for (const field of this.fields()) {
-      if (field.showWhen) {
-        let conditions: DynamicFieldCondition[] = [];
-        if (Array.isArray(field.showWhen)) {
-          conditions = field.showWhen;
-        } else if ('conditions' in field.showWhen) {
-          conditions = field.showWhen.conditions;
-        } else {
-          conditions = [field.showWhen];
-        }
-
-        for (const condition of conditions) {
-          const control = this.form.get(condition.field);
-          if (control) {
-            control.valueChanges.subscribe(() => {
-              this.#cdr.markForCheck();
-            });
-          }
-        }
+      for (const condition of getConditions(field)) {
+        this.form.get(condition.field)?.valueChanges.subscribe(() => this.#cdr.markForCheck());
       }
     }
   }
 
   onSubmit(): void {
-    if (this.form.invalid) {
+    const visibleFields = this.fields().filter((field) => this.isFieldVisible(field));
+    const invalidField = visibleFields.find((field) => this.form.get(field.name)?.invalid);
+    if (invalidField) {
       this.form.markAllAsTouched();
+      this.#cdr.markForCheck();
+      this.scrollToField(invalidField.name);
       return;
     }
 
     const formValue = { ...this.form.value };
+    const visibleNames = new Set(visibleFields.map((field) => field.name));
 
     // Konwersja Date na string dla pól typu date
     for (const field of this.fields()) {
+      if (!visibleNames.has(field.name) && this.isHiddenByUser(field)) {
+        formValue[field.name] = this.toControlValue(field, null);
+        continue;
+      }
+
       if (field.type === 'date') {
         const val = formValue[field.name];
         if (val instanceof Date) {
@@ -294,9 +287,21 @@ export class DynamicFormComponent {
     this.onSubmit();
   }
 
-  // Publiczna właściwość do sprawdzenia, czy formularz jest nieprawidłowy
-  get isFormInvalid(): boolean {
-    return this.form?.invalid ?? false;
+  /**
+   * Pole zniknęło, bo użytkownik zmienił pole, od którego zależy (np. „Cyfrowa” → „Pudełko płyta”),
+   * więc jego wartość jest nieaktualna. Ukryte dane, których ta edycja nie dotyczyła, zostają.
+   */
+  private isHiddenByUser(field: DynamicFieldConfig): boolean {
+    return (
+      !field.keepValueWhenHidden &&
+      getConditions(field).some((condition) => this.isFieldDirty(condition.field))
+    );
+  }
+
+  private scrollToField(fieldName: string): void {
+    this.#host.nativeElement
+      .querySelector(`[data-field="${fieldName}"]`)
+      ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   }
 
   isFieldRequired(field: DynamicFieldConfig): boolean {

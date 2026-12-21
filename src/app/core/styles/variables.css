@@ -14,6 +14,9 @@
   /* Colors - Accent */
   --color-accent-active: #feefc3;
   
+  /* Colors - Form errors */
+  --color-error: #f87171;
+
   /* Colors - Overlay & Shadows */
   --color-overlay: rgba(0, 0, 0, 0.5);
   --color-shadow-light: rgba(0, 0, 0, 0.15);

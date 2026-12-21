@@ -238,8 +238,10 @@ export class WishlistListComponent {
           : 'Czy na pewno chcesz usunąć tę grę z listy życzeń?',
       header: 'Potwierdzenie usunięcia',
       icon: 'pi pi-exclamation-triangle',
-      acceptLabel: 'Tak',
-      rejectLabel: 'Nie',
+      acceptLabel: 'Usuń',
+      rejectLabel: 'Anuluj',
+      acceptButtonProps: { severity: 'danger' },
+      rejectButtonProps: { severity: 'secondary' },
       accept: () => {
         this.store.remove(id);
         this.messageService.add({
@@ -266,7 +268,8 @@ export class WishlistListComponent {
           platform: item.platform,
           coverImage: item.coverImage,
           comment: item.comment,
-          version: item.distributionForm,
+          // „Pudełkowa” nie mówi, czy to płyta, kartridż czy kod — to wybiera się w formularzu gry
+          version: item.distributionForm === 'digital' ? 'digital' : undefined,
           releaseDate: item.releaseDate,
         },
       },

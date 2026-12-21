@@ -26,3 +26,12 @@ app-root {
   margin: 0;
   padding: 0;
 }
+
+.p-error {
+  color: var(--color-error);
+}
+
+/* Okna nie dotykają krawędzi ekranu telefonu */
+.p-dialog {
+  max-width: calc(100vw - 2rem);
+}

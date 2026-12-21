@@ -162,7 +162,8 @@ export const GAME_FORM_FIELDS: DynamicFieldConfig[] = [
       conditions: [
         {
           field: 'version',
-          value: ['box_disc', 'box_cartridge', 'box_code', 'digital'],
+          operator: 'NOT_EQUALS',
+          value: 'subscription',
         },
         {
           field: 'isBorrowedFrom',
@@ -200,11 +201,31 @@ export const GAME_FORM_FIELDS: DynamicFieldConfig[] = [
       field: 'status',
       value: 'preordered',
     },
+    // Data premiery jest prawdziwa także po premierze (sortowanie, ranking)
+    keepValueWhenHidden: true,
   },
   {
     name: 'completionDate',
     type: 'date',
     label: 'Data ukończenia',
+    // Brak statusu = dane sprzed statusów; wpisana data zostaje widoczna, żeby dało się ją usunąć
+    showWhen: {
+      logic: 'OR',
+      conditions: [
+        {
+          field: 'status',
+          value: 'completed',
+        },
+        {
+          field: 'status',
+          operator: 'EMPTY',
+        },
+        {
+          field: 'completionDate',
+          operator: 'NOT_EMPTY',
+        },
+      ],
+    },
   },
   {
     name: 'playtime',

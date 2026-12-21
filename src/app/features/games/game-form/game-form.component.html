@@ -12,6 +12,7 @@
   <app-dynamic-form
     [fields]="fields()"
     [initialValue]="initialValue()"
+    [recordId]="editingId()"
     (submitted)="onSubmitted($event)"
   ></app-dynamic-form>
 
@@ -82,7 +83,6 @@
       <p-button
         label="Zapisz"
         icon="pi pi-save"
-        [disabled]="isFormInvalid()"
         (click)="onSave()"
       ></p-button>
       <p-button
@@ -106,7 +106,8 @@
     [header]="isEditedGameDlc() ? 'Potwierdź usunięcie DLC' : 'Potwierdź usunięcie gry'"
     [visible]="showDeleteDialog()"
     [modal]="true"
-    [style]="{ width: '500px' }"
+    [draggable]="false"
+    [style]="{ width: '32rem' }"
     (onHide)="closeDeleteDialog()"
   >
     <div class="delete-dialog-content">

@@ -204,8 +204,10 @@ export class ReleasesCalendarComponent {
       message: `Usunąć wydanie pudełkowe „${entry.title}”?`,
       header: 'Potwierdzenie usunięcia',
       icon: 'pi pi-exclamation-triangle',
-      acceptLabel: 'Tak',
-      rejectLabel: 'Nie',
+      acceptLabel: 'Usuń',
+      rejectLabel: 'Anuluj',
+      acceptButtonProps: { severity: 'danger' },
+      rejectButtonProps: { severity: 'secondary' },
       accept: async () => {
         try {
           await this.store.removePhysical(id);

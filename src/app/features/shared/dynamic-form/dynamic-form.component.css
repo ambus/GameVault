@@ -17,7 +17,7 @@
 }
 
 .required-indicator {
-  color: #ef4444;
+  color: var(--color-error);
   margin-left: 0.25rem;
 }
 

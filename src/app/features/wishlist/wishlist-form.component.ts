@@ -53,7 +53,6 @@ const FORM_TITLES: Record<WishlistFormMode, { add: string; edit: string }> = {
       }
 
       <app-dynamic-form
-        #dynamicForm
         [fields]="fields()"
         [initialValue]="$any(initialData())"
         (submitted)="onSubmit($event)"
@@ -64,7 +63,6 @@ const FORM_TITLES: Record<WishlistFormMode, { add: string; edit: string }> = {
         <p-button
           label="Zapisz"
           icon="pi pi-save"
-          [disabled]="dynamicForm.isFormInvalid"
           (click)="onSave()"
         ></p-button>
         <p-button

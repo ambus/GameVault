@@ -40,4 +40,6 @@ export interface DynamicFieldConfig {
   min?: number;
   max?: number;
   showWhen?: DynamicFieldShowWhen;
+  /** Zapisz wartość także wtedy, gdy użytkownik ukrył pole (domyślnie jest czyszczona) */
+  keepValueWhenHidden?: boolean;
 }

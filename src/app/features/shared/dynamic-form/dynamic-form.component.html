@@ -2,7 +2,7 @@
   <form [formGroup]="form" (ngSubmit)="onSubmit()" (keydown.enter)="onFormKeyDown($event)" class="dynamic-form">
     @for (field of fields(); track $index) {
       @if (isFieldVisible(field)) {
-        <div class="field-wrapper">
+        <div class="field-wrapper" [attr.data-field]="field.name">
         @if (field.type !== 'checkbox') {
           <label [for]="field.name" class="field-label">
             {{ field.label }}
@@ -22,10 +22,10 @@
             [formControlName]="field.name"
             [placeholder]="field.placeholder"
             [class.ng-invalid]="isFieldInvalid(field.name)"
-            [class.ng-dirty]="isFieldDirty(field.name)"
+            [class.ng-dirty]="isFieldInvalid(field.name)"
             class="w-full"
           />
-          @if (isFieldInvalid(field.name) && isFieldDirty(field.name)) {
+          @if (isFieldInvalid(field.name)) {
             <small class="p-error">{{ getFieldError(field.name) }}</small>
           }
         } @else if (field.type === 'textarea') {
@@ -36,10 +36,10 @@
             [placeholder]="field.placeholder"
             [rows]="4"
             [class.ng-invalid]="isFieldInvalid(field.name)"
-            [class.ng-dirty]="isFieldDirty(field.name)"
+            [class.ng-dirty]="isFieldInvalid(field.name)"
             class="w-full"
           ></textarea>
-          @if (isFieldInvalid(field.name) && isFieldDirty(field.name)) {
+          @if (isFieldInvalid(field.name)) {
             <small class="p-error">{{ getFieldError(field.name) }}</small>
           }
         } @else if (field.type === 'number') {
@@ -51,10 +51,10 @@
             [max]="field.max"
             [showButtons]="true"
             [class.ng-invalid]="isFieldInvalid(field.name)"
-            [class.ng-dirty]="isFieldDirty(field.name)"
+            [class.ng-dirty]="isFieldInvalid(field.name)"
             styleClass="w-full"
           ></p-inputNumber>
-          @if (isFieldInvalid(field.name) && isFieldDirty(field.name)) {
+          @if (isFieldInvalid(field.name)) {
             <small class="p-error">{{ getFieldError(field.name) }}</small>
           }
         } @else if (field.type === 'date') {
@@ -64,11 +64,12 @@
             [placeholder]="field.placeholder"
             dateFormat="yy-mm-dd"
             [showIcon]="true"
+            [fluid]="true"
             [class.ng-invalid]="isFieldInvalid(field.name)"
-            [class.ng-dirty]="isFieldDirty(field.name)"
+            [class.ng-dirty]="isFieldInvalid(field.name)"
             styleClass="w-full"
           ></p-datePicker>
-          @if (isFieldInvalid(field.name) && isFieldDirty(field.name)) {
+          @if (isFieldInvalid(field.name)) {
             <small class="p-error">{{ getFieldError(field.name) }}</small>
           }
         } @else if (field.type === 'select') {
@@ -83,10 +84,10 @@
             filterBy="label"
             [showClear]="field.filter ?? false"
             [class.ng-invalid]="isFieldInvalid(field.name)"
-            [class.ng-dirty]="isFieldDirty(field.name)"
+            [class.ng-dirty]="isFieldInvalid(field.name)"
             styleClass="w-full"
           ></p-select>
-          @if (isFieldInvalid(field.name) && isFieldDirty(field.name)) {
+          @if (isFieldInvalid(field.name)) {
             <small class="p-error">{{ getFieldError(field.name) }}</small>
           }
         } @else if (field.type === 'rating') {
@@ -96,7 +97,7 @@
             [stars]="10"
             [invalid]="isFieldInvalid(field.name)"
           ></p-rating>
-          @if (isFieldInvalid(field.name) && isFieldDirty(field.name)) {
+          @if (isFieldInvalid(field.name)) {
             <small class="p-error">{{ getFieldError(field.name) }}</small>
           }
         } @else if (field.type === 'checkbox') {
@@ -109,7 +110,7 @@
             ></p-checkbox>
             <label [for]="field.name" class="checkbox-label">{{ field.label }}</label>
           </div>
-          @if (isFieldInvalid(field.name) && isFieldDirty(field.name)) {
+          @if (isFieldInvalid(field.name)) {
             <small class="p-error">{{ getFieldError(field.name) }}</small>
           }
         } @else if (field.type === 'image') {
@@ -121,7 +122,7 @@
                 [formControlName]="field.name"
                 [placeholder]="field.placeholder || 'Wklej URL lub Base64'"
                 [class.ng-invalid]="isFieldInvalid(field.name)"
-                [class.ng-dirty]="isFieldDirty(field.name)"
+                [class.ng-dirty]="isFieldInvalid(field.name)"
                 class="w-full image-text-input"
               />
               <p-button
@@ -139,7 +140,7 @@
                 (change)="onFileSelect($event, field.name)"
               />
             </div>
-            @if (isFieldInvalid(field.name) && isFieldDirty(field.name)) {
+            @if (isFieldInvalid(field.name)) {
               <small class="p-error">{{ getFieldError(field.name) }}</small>
             }
             @if (getImageUrl(field.name)) {
@@ -177,10 +178,10 @@
             (completeMethod)="onTagSearch($event, field.name)"
             (onInputKeydown)="onTagInputKeydown($event, field.name)"
             [class.ng-invalid]="isFieldInvalid(field.name)"
-            [class.ng-dirty]="isFieldDirty(field.name)"
+            [class.ng-dirty]="isFieldInvalid(field.name)"
             styleClass="w-full"
           ></p-autocomplete>
-          @if (isFieldInvalid(field.name) && isFieldDirty(field.name)) {
+          @if (isFieldInvalid(field.name)) {
             <small class="p-error">{{ getFieldError(field.name) }}</small>
           }
         }
