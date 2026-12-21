@@ -15,7 +15,7 @@ export interface Game {
   description?: string;
   status?: string;
   completionDate?: string;
-  releaseDate?: string;
+  releaseDate?: string; // Premiera na platformie tej gry
   playtime?: number;
   comment?: string;
   tags?: string[];

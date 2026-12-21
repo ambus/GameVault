@@ -86,6 +86,12 @@ export const GAME_FORM_FIELDS: DynamicFieldConfig[] = [
     validators: [Validators.required],
   },
   {
+    // Gra ma jedną platformę, więc to data wydania właśnie na niej (np. portu, a nie oryginału)
+    name: 'releaseDate',
+    type: 'date',
+    label: 'Data premiery na tej platformie',
+  },
+  {
     name: 'coverImage',
     type: 'image',
     label: 'Okładka',
@@ -192,17 +198,6 @@ export const GAME_FORM_FIELDS: DynamicFieldConfig[] = [
       { label: 'Wstrzymana', value: 'on_hold' },
       { label: 'Nie ukończona', value: 'not_completed' },
     ],
-  },
-  {
-    name: 'releaseDate',
-    type: 'date',
-    label: 'Data premiery',
-    showWhen: {
-      field: 'status',
-      value: 'preordered',
-    },
-    // Data premiery jest prawdziwa także po premierze (sortowanie, ranking)
-    keepValueWhenHidden: true,
   },
   {
     name: 'completionDate',

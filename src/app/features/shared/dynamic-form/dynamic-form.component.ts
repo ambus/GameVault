@@ -329,10 +329,7 @@ export class DynamicFormComponent {
    * więc jego wartość jest nieaktualna. Ukryte dane, których ta edycja nie dotyczyła, zostają.
    */
   private isHiddenByUser(field: DynamicFieldConfig): boolean {
-    return (
-      !field.keepValueWhenHidden &&
-      getConditions(field).some((condition) => this.isFieldDirty(condition.field))
-    );
+    return getConditions(field).some((condition) => this.isFieldDirty(condition.field));
   }
 
   private scrollToField(fieldName: string): void {

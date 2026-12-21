@@ -161,9 +161,10 @@ describe('DynamicFormComponent', () => {
       expect(submitted[0]).toMatchObject({ digitalStore: 'steam', comment: 'nowy komentarz' });
     });
 
-    it('powinien zachować datę premiery po zmianie statusu preorderu', () => {
+    it('powinien pokazywać i zachować datę premiery niezależnie od statusu', () => {
       setup({ ...SAVED_GAME, status: 'preordered', releaseDate: '2027-03-01' });
       edit('status', 'ready_to_play');
+      expect(visibleLabels()).toContain('Data premiery na tej platformie');
 
       fixture.componentInstance.submitForm();
 

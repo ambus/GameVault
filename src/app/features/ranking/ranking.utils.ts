@@ -25,6 +25,8 @@ export interface RankedGame {
 export interface RankingResult {
   ranked: RankedGame[];
   unratedCount: number;
+  /** Ocenione gry pominięte, bo nie mają daty, według której wybierany jest okres */
+  undatedCount: number;
 }
 
 /**
@@ -54,6 +56,17 @@ export function getAvailableYears(games: Game[], dateField: RankingDateField): n
     }
   });
   return Array.from(years).sort((a, b) => b - a);
+}
+
+/**
+ * Zwraca najnowszy rok z ocenioną grą, a gdy takiego nie ma – najnowszy dostępny.
+ * Sam najnowszy rok nie wystarczy: data premiery preorderu jest w przyszłości.
+ */
+export function getDefaultYear(games: Game[], dateField: RankingDateField): number | null {
+  const ratedGames = games.filter((game) => getGameRating(game) !== null);
+  return (
+    getAvailableYears(ratedGames, dateField)[0] ?? getAvailableYears(games, dateField)[0] ?? null
+  );
 }
 
 /**
@@ -110,12 +123,17 @@ function matchesText(value: unknown, expected: string | null): boolean {
  * Gry z identyczną oceną dzielą miejsce (ranking 1, 1, 3).
  */
 export function buildRanking(games: Game[], filters: RankingFilters): RankingResult {
-  const inScope = games.filter(
+  const matching = games.filter(
     (game) =>
-      matchesPeriod(game, filters) &&
-      matchesText(game['platform'], filters.platform) &&
-      matchesText(game['genre'], filters.genre),
+      matchesText(game['platform'], filters.platform) && matchesText(game['genre'], filters.genre),
   );
+  const inScope = matching.filter((game) => matchesPeriod(game, filters));
+  const undated =
+    filters.periodMode === 'all-time'
+      ? []
+      : matching.filter(
+          (game) => getGameRating(game) !== null && !getGameDate(game, filters.dateField),
+        );
 
   const rated = inScope
     .map((game) => ({ game, rating: getGameRating(game) }))
@@ -153,5 +171,6 @@ export function buildRanking(games: Game[], filters: RankingFilters): RankingRes
   return {
     ranked,
     unratedCount: inScope.length - rated.length,
+    undatedCount: undated.length,
   };
 }

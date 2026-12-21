@@ -151,6 +151,10 @@
         <br />
         Gier bez oceny w tym zakresie: {{ ranking().unratedCount }}.
       }
+      @if (ranking().undatedCount > 0) {
+        <br />
+        Ocenione gry {{ missingDateLabel() }}: {{ ranking().undatedCount }}.
+      }
     </p>
   } @else {
     <!-- Podium: top 3 -->
@@ -187,6 +191,11 @@
         @if (ranking().unratedCount > 0) {
           <span class="table-hint">
             Pominięto gry bez oceny: {{ ranking().unratedCount }}
+          </span>
+        }
+        @if (ranking().undatedCount > 0) {
+          <span class="table-hint">
+            Pominięto gry {{ missingDateLabel() }}: {{ ranking().undatedCount }}
           </span>
         }
       </div>

@@ -16,6 +16,7 @@ import {
   RankingPeriodMode,
   buildRanking,
   getAvailableYears,
+  getDefaultYear,
   getUniqueValues,
 } from './ranking.utils';
 
@@ -31,6 +32,12 @@ interface RankingRow extends RankedGame {
 }
 
 const PODIUM_SIZE = 3;
+
+const MISSING_DATE_LABELS: Record<RankingDateField, string> = {
+  completionDate: 'bez daty ukończenia',
+  purchaseDate: 'bez daty zakupu',
+  releaseDate: 'bez daty premiery',
+};
 
 @Component({
   selector: 'app-ranking',
@@ -80,11 +87,12 @@ export class RankingComponent {
     this.availableYears().map((year) => ({ label: String(year), value: year })),
   );
 
-  // Wybrany rok, a gdy nie istnieje w danych dla wybranego pola daty – najnowszy dostępny
+  // Wybrany rok, a gdy nie istnieje w danych dla wybranego pola daty – domyślny
   readonly year = computed(() => {
     const selected = this.selectedYear();
-    const years = this.availableYears();
-    return selected !== null && years.includes(selected) ? selected : (years[0] ?? null);
+    return selected !== null && this.availableYears().includes(selected)
+      ? selected
+      : getDefaultYear(this.games(), this.dateField());
   });
 
   readonly platformOptions = computed<Option<string | null>[]>(() => [
@@ -150,6 +158,8 @@ export class RankingComponent {
   readonly dateColumnLabel = computed(
     () => this.dateFieldOptions.find((option) => option.value === this.dateField())?.label ?? 'Data',
   );
+
+  readonly missingDateLabel = computed(() => MISSING_DATE_LABELS[this.dateField()]);
 
   readonly periodLabel = computed(() => {
     const { periodMode, year, rangeStart, rangeEnd } = this.filters();

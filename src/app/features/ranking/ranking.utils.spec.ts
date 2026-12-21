@@ -3,6 +3,7 @@ import {
   RankingFilters,
   buildRanking,
   getAvailableYears,
+  getDefaultYear,
   getUniqueValues,
   matchesPeriod,
 } from './ranking.utils';
@@ -93,6 +94,44 @@ describe('ranking.utils', () => {
       // Assert
       expect(first.dateLabel).toBe('15.01.2025');
       expect(second.dateLabel).toBe('-');
+    });
+  });
+
+  describe('ranking według daty premiery', () => {
+    const released: Game[] = [
+      { id: 'a', name: 'Port', rating: 8, releaseDate: '2024-10-01', completionDate: '2026-02-01' },
+      { id: 'b', name: 'Nowość', rating: 9, releaseDate: '2024-01-20', completionDate: '2025-01-01' },
+      { id: 'c', name: 'Bez daty', rating: 10, completionDate: '2024-05-05' },
+      { id: 'd', name: 'Preorder', releaseDate: '2027-03-01' },
+    ];
+    const filters: RankingFilters = {
+      ...baseFilters,
+      dateField: 'releaseDate',
+      periodMode: 'year',
+      year: 2024,
+    };
+
+    it('wybiera gry po roku premiery, a nie ukończenia, i liczy ocenione gry bez daty', () => {
+      // Act
+      const result = buildRanking(released, filters);
+
+      // Assert
+      expect(result.ranked.map((entry) => entry.game.id)).toEqual(['b', 'a']);
+      expect(result.ranked[0].dateLabel).toBe('20.01.2024');
+      expect(result.undatedCount).toBe(1);
+    });
+
+    it('nie liczy gier bez daty w trybie "cały czas"', () => {
+      const result = buildRanking(released, { ...filters, periodMode: 'all-time' });
+
+      expect(result.ranked.length).toBe(3);
+      expect(result.undatedCount).toBe(0);
+    });
+
+    it('domyślnie wybiera najnowszy rok z ocenioną grą, a nie rok preorderu', () => {
+      expect(getDefaultYear(released, 'releaseDate')).toBe(2024);
+      expect(getDefaultYear([released[3]], 'releaseDate')).toBe(2027);
+      expect(getDefaultYear([], 'releaseDate')).toBeNull();
     });
   });
 
