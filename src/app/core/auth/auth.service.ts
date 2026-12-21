@@ -67,8 +67,12 @@ export class AuthService {
       console.warn('Nie udało się usunąć sesji na serwerze', error);
     }
     this.setUser(null);
-    clearCaches();
-    await this.router.navigate(['/login']);
+    try {
+      await this.router.navigate(['/login']);
+    } finally {
+      // Dopiero po wyjściu z formularza, bo zamykany formularz zapisuje jeszcze szkic
+      clearCaches();
+    }
   }
 
   private async restoreSession(): Promise<void> {

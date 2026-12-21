@@ -1,6 +1,6 @@
 /**
  * Kopie danych w localStorage, pokazywane od razu przy starcie aplikacji
- * (zanim odpowie serwer). Czyszczone przy wylogowaniu.
+ * (zanim odpowie serwer), oraz szkice formularzy. Czyszczone przy wylogowaniu.
  */
 const CACHE_PREFIX = 'gv_cache_';
 
@@ -18,6 +18,14 @@ export function writeCache(key: string, value: unknown): void {
     localStorage.setItem(CACHE_PREFIX + key, JSON.stringify(value));
   } catch {
     // Brak miejsca lub tryb prywatny — aplikacja działa dalej bez kopii
+  }
+}
+
+export function removeCache(key: string): void {
+  try {
+    localStorage.removeItem(CACHE_PREFIX + key);
+  } catch {
+    // jw.
   }
 }
 

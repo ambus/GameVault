@@ -15,7 +15,9 @@ import { DialogModule } from 'primeng/dialog';
 import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
 import { TextareaModule } from 'primeng/textarea';
+import { autosaveDraft, removeDraft, restoreDraft } from '../../../core/drafts/form-draft';
 import { formatDateToIsoDate, parseIsoDateToLocalDate } from '../../../core/utils/date.utils';
+import { DraftNoticeComponent } from '../../shared/draft-notice/draft-notice.component';
 import {
   PLATFORM_LABELS,
   PhysicalRelease,
@@ -38,6 +40,7 @@ export interface PhysicalReleaseSaveEvent {
     InputTextModule,
     SelectModule,
     TextareaModule,
+    DraftNoticeComponent,
   ],
   templateUrl: './physical-release-dialog.component.html',
   styleUrl: './physical-release-dialog.component.css',
@@ -58,6 +61,9 @@ export class PhysicalReleaseDialogComponent {
   }));
 
   readonly isEdit = signal(false);
+  /** Kiedy zapisano szkic odtworzony w tym oknie */
+  readonly restoredDraftAt = signal<string | null>(null);
+  private draftKey: string | null = null;
 
   readonly form = this.fb.group({
     title: this.fb.nonNullable.control('', [Validators.required, Validators.maxLength(200)]),
@@ -70,22 +76,49 @@ export class PhysicalReleaseDialogComponent {
   });
 
   constructor() {
-    // Reset formularza przy każdym otwarciu dialogu
-    effect(() => {
+    effect((onCleanup) => {
       if (!this.visible()) {
+        // Okno zamyka tylko zapis albo rezygnacja, więc szkic jest już niepotrzebny
+        this.discardDraft();
         return;
       }
       const initial = this.initial();
       this.isEdit.set(Boolean(initial?.id));
-      this.form.reset({
-        title: initial?.title ?? '',
-        platform: initial?.platform ?? null,
-        releaseDate: parseIsoDateToLocalDate(initial?.releaseDate),
-        edition: initial?.edition ?? '',
-        store: initial?.store ?? '',
-        link: initial?.link ?? '',
-        note: initial?.note ?? '',
-      });
+      this.resetForm();
+
+      const draftKey = `release_${initial?.id ?? `new_${initial?.title ?? ''}`}`;
+      this.draftKey = draftKey;
+      this.restoredDraftAt.set(restoreDraft(draftKey, this.form));
+      const autosave = autosaveDraft(draftKey, this.form);
+      onCleanup(() => autosave.unsubscribe());
+    });
+  }
+
+  onDiscardRestoredDraft(): void {
+    this.resetForm();
+    if (this.draftKey !== null) {
+      removeDraft(this.draftKey);
+    }
+    this.restoredDraftAt.set(null);
+  }
+
+  private discardDraft(): void {
+    if (this.draftKey !== null) {
+      removeDraft(this.draftKey);
+      this.draftKey = null;
+    }
+  }
+
+  private resetForm(): void {
+    const initial = this.initial();
+    this.form.reset({
+      title: initial?.title ?? '',
+      platform: initial?.platform ?? null,
+      releaseDate: parseIsoDateToLocalDate(initial?.releaseDate),
+      edition: initial?.edition ?? '',
+      store: initial?.store ?? '',
+      link: initial?.link ?? '',
+      note: initial?.note ?? '',
     });
   }
 

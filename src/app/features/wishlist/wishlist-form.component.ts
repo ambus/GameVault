@@ -1,4 +1,4 @@
-import { CommonModule } from '@angular/common';
+import { CommonModule, Location } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, viewChild } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { MessageService } from 'primeng/api';
@@ -55,6 +55,7 @@ const FORM_TITLES: Record<WishlistFormMode, { add: string; edit: string }> = {
       <app-dynamic-form
         [fields]="fields()"
         [initialValue]="$any(initialData())"
+        [draftKey]="draftKey"
         (submitted)="onSubmit($event)"
         (formCancel)="onCancel()"
       />
@@ -125,12 +126,19 @@ export class WishlistFormComponent {
   dynamicForm = viewChild.required(DynamicFormComponent);
 
   private readonly id: string | undefined = this.route.snapshot.params['id'];
+  // Z historii przeglądarki, bo po przeładowaniu strony formularz powstaje już po nawigacji routera
+  private readonly navigationState = inject(Location).getState() as {
+    moveToWishlist?: MoveToWishlistDraft;
+  } | null;
   /** Wartości z eShopu, gdy gra czekająca na port przechodzi na listę życzeń */
   private readonly moveDraft: MoveToWishlistDraft | null = this.id
-    ? (this.router.currentNavigation()?.extras.state?.['moveToWishlist'] ?? null)
+    ? (this.navigationState?.moveToWishlist ?? null)
     : null;
 
   readonly isEdit = !!this.id;
+  readonly draftKey = this.id
+    ? `wishlist_${this.id}${this.moveDraft ? '_move' : ''}`
+    : `wishlist_new${this.route.snapshot.data['awaitingPort'] === true ? '_port' : ''}`;
   loading = this.store.loading;
 
   readonly mode = computed<WishlistFormMode>(() => {
@@ -182,6 +190,7 @@ export class WishlistFormComponent {
   }
 
   onCancel(): void {
+    this.dynamicForm().discardDraft();
     this.navigateBack();
   }
 

@@ -1,3 +1,4 @@
+import { Location } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -32,6 +33,13 @@ const STATUS_LABELS = new Map(
     option.label,
   ]),
 );
+
+/** Dane przekazane przy przejściu do formularza (z listy życzeń albo z gry głównej) */
+interface GameFormNavigationState {
+  gameData?: Record<string, unknown>;
+  fromWishlistId?: string;
+  returnToGameId?: string;
+}
 
 @Component({
   selector: 'app-game-form',
@@ -78,6 +86,14 @@ export class GameFormComponent {
   /** Gra, na którą wracamy po zapisie/anulowaniu (np. po dodaniu DLC z poziomu gry głównej) */
   readonly returnToGameId = signal<string | null>(null);
 
+  /** Nowe DLC i gra z listy życzeń mają szkice osobne od zwykłej nowej gry */
+  readonly draftKey = computed(() => {
+    const id = this.editingId();
+    if (id) return `game_${id}`;
+    const sourceId = this.wishlistIdToRemove() ?? this.returnToGameId();
+    return sourceId ? `game_new_${sourceId}` : 'game_new';
+  });
+
   readonly initialValue = computed(() => {
     const id = this.editingId();
     if (id) {
@@ -117,19 +133,11 @@ export class GameFormComponent {
   });
 
   constructor() {
-    const navigation = this.router.getCurrentNavigation();
-    if (navigation?.extras.state) {
-      const state = navigation.extras.state;
-      if (state['gameData']) {
-        this.prefilledData.set(state['gameData']);
-      }
-      if (state['fromWishlistId']) {
-        this.wishlistIdToRemove.set(state['fromWishlistId']);
-      }
-      if (state['returnToGameId']) {
-        this.returnToGameId.set(state['returnToGameId']);
-      }
-    }
+    // Z historii przeglądarki, bo po przeładowaniu strony formularz powstaje już po nawigacji routera
+    const state = inject(Location).getState() as GameFormNavigationState | null;
+    this.prefilledData.set(state?.gameData ?? null);
+    this.wishlistIdToRemove.set(state?.fromWishlistId ?? null);
+    this.returnToGameId.set(state?.returnToGameId ?? null);
 
     this.deleteForm = this.fb.group({
       confirmName: ['', [Validators.required]]
@@ -194,6 +202,7 @@ export class GameFormComponent {
   }
 
   onCancel(): void {
+    this.dynamicForm()?.discardDraft();
     this.navigateBack();
   }
 
@@ -268,6 +277,7 @@ export class GameFormComponent {
     const id = this.editingId();
     if (id) {
       this.store.remove(id);
+      this.dynamicForm()?.discardDraft();
       this.closeDeleteDialog();
       // Po usunięciu DLC wracamy do gry głównej, jeśli istnieje
       const parentId = this.parentGame()?.id;

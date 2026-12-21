@@ -1,4 +1,7 @@
 <p-card>
+  @if (restoredDraftAt(); as savedAt) {
+    <app-draft-notice [savedAt]="savedAt" (discard)="onDiscardRestoredDraft()" />
+  }
   <form [formGroup]="form" (ngSubmit)="onSubmit()" (keydown.enter)="onFormKeyDown($event)" class="dynamic-form">
     @for (field of fields(); track $index) {
       @if (isFieldVisible(field)) {

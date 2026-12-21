@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   ChangeDetectorRef,
   Component,
+  DestroyRef,
   ElementRef,
   computed,
   effect,
@@ -22,11 +23,14 @@ import { InputTextModule } from 'primeng/inputtext';
 import { RatingModule } from 'primeng/rating';
 import { SelectModule } from 'primeng/select';
 import { TextareaModule } from 'primeng/textarea';
+import { Subscription } from 'rxjs';
+import { autosaveDraft, removeDraft, restoreDraft, saveDraft } from '../../../core/drafts/form-draft';
 import { formatDateToIsoDate, parseIsoDateToLocalDate } from '../../../core/utils/date.utils';
 import {
   UnsupportedImageError,
   readImageFileAsCoverDataUrl,
 } from '../../../core/utils/image.utils';
+import { DraftNoticeComponent } from '../draft-notice/draft-notice.component';
 import { DynamicFieldCondition, DynamicFieldConfig } from './dynamic-form.types';
 
 function getConditions(field: DynamicFieldConfig): DynamicFieldCondition[] {
@@ -54,6 +58,7 @@ function getConditions(field: DynamicFieldConfig): DynamicFieldCondition[] {
     AutoCompleteModule,
     RatingModule,
     CheckboxModule,
+    DraftNoticeComponent,
   ],
   templateUrl: './dynamic-form.component.html',
   styleUrl: './dynamic-form.component.css',
@@ -66,12 +71,17 @@ export class DynamicFormComponent {
 
   fields = input.required<DynamicFieldConfig[]>();
   initialValue = input<Record<string, unknown> | null>(null);
-  /** Id edytowanego rekordu: przejście do innego rekordu zaczyna formularz od nowa */
-  recordId = input<string | null>(null);
+  /** Nazwa szkicu, osobna dla każdego rekordu: jej zmiana zaczyna formularz od nowa */
+  draftKey = input.required<string>();
   submitted = output<Record<string, unknown>>();
 
   form!: FormGroup;
   readonly ratingValues = signal<Record<string, number | null>>({});
+  /** Kiedy zapisano szkic odtworzony w tym formularzu */
+  readonly restoredDraftAt = signal<string | null>(null);
+  /** Szkic bieżącego formularza; `draftKey()` może już wskazywać następny rekord */
+  private activeDraftKey: string | null = null;
+  private autosave: Subscription | null = null;
 
   /** Zmienia się tylko z zestawem pól, a nie np. z listą opcji odświeżoną z serwera */
   private readonly fieldNames = computed(() =>
@@ -139,7 +149,7 @@ export class DynamicFormComponent {
     // Lista gier odświeża się m.in. po powrocie na kartę przeglądarki i nie może kasować wpisanych danych.
     effect(() => {
       this.fieldNames();
-      this.recordId();
+      this.draftKey();
       untracked(() => this.buildForm());
     });
 
@@ -149,6 +159,27 @@ export class DynamicFormComponent {
         untracked(() => this.updatePristineFields(value));
       }
     });
+
+    inject(DestroyRef).onDestroy(() => this.closeDraft());
+  }
+
+  /** Kończy pracę ze szkicem bieżącego formularza, zapisując ostatnie zmiany. */
+  private closeDraft(): void {
+    this.autosave?.unsubscribe();
+    if (this.activeDraftKey !== null) {
+      saveDraft(this.activeDraftKey, this.form);
+    }
+  }
+
+  /** Usuwa szkic: dane zostały zapisane albo użytkownik z nich zrezygnował. */
+  discardDraft(): void {
+    this.form.markAsPristine();
+    removeDraft(this.draftKey());
+  }
+
+  onDiscardRestoredDraft(): void {
+    this.discardDraft();
+    this.buildForm();
   }
 
   /** Wczytuje świeże dane do pól, których użytkownik nie zmienił. */
@@ -185,6 +216,7 @@ export class DynamicFormComponent {
   }
 
   private buildForm(): void {
+    this.closeDraft();
     const controls: Record<string, unknown> = {};
     const initial = this.initialValue() ?? {};
     const ratingValues: Record<string, number | null> = {};
@@ -224,6 +256,10 @@ export class DynamicFormComponent {
         this.form.get(condition.field)?.valueChanges.subscribe(() => this.#cdr.markForCheck());
       }
     }
+
+    this.activeDraftKey = this.draftKey();
+    this.restoredDraftAt.set(restoreDraft(this.activeDraftKey, this.form));
+    this.autosave = autosaveDraft(this.activeDraftKey, this.form);
   }
 
   onSubmit(): void {
@@ -280,6 +316,7 @@ export class DynamicFormComponent {
     }
 
     this.submitted.emit(formValue);
+    this.discardDraft();
   }
 
   // Publiczna metoda do wywołania submit z zewnątrz

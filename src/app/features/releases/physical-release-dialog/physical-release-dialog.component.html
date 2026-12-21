@@ -7,6 +7,9 @@
   [closeOnEscape]="false"
   [style]="{ width: '32rem' }"
 >
+  @if (restoredDraftAt(); as savedAt) {
+    <app-draft-notice [savedAt]="savedAt" (discard)="onDiscardRestoredDraft()" />
+  }
   <form class="release-form" [formGroup]="form" (ngSubmit)="onSubmit()" id="physical-release-form">
     <div class="form-field">
       <label for="release-title">Tytuł *</label>

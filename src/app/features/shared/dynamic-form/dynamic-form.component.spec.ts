@@ -24,11 +24,11 @@ describe('DynamicFormComponent', () => {
   let fixture: ComponentFixture<DynamicFormComponent>;
   let submitted: Record<string, unknown>[];
 
-  function setup(initialValue: Record<string, unknown> = SAVED_GAME, recordId = 'g1'): void {
+  function setup(initialValue: Record<string, unknown> = SAVED_GAME, draftKey = 'g1'): void {
     fixture = TestBed.createComponent(DynamicFormComponent);
     fixture.componentRef.setInput('fields', GAME_FORM_FIELDS);
     fixture.componentRef.setInput('initialValue', initialValue);
-    fixture.componentRef.setInput('recordId', recordId);
+    fixture.componentRef.setInput('draftKey', draftKey);
     submitted = [];
     fixture.componentInstance.submitted.subscribe((value) => submitted.push(value));
     fixture.detectChanges();
@@ -53,6 +53,7 @@ describe('DynamicFormComponent', () => {
   }
 
   beforeEach(() => {
+    localStorage.clear();
     Element.prototype.scrollIntoView = vi.fn();
   });
 
@@ -92,7 +93,7 @@ describe('DynamicFormComponent', () => {
 
       // Act
       fixture.componentRef.setInput('initialValue', { ...SAVED_GAME, id: 'g2', name: 'DLC' });
-      fixture.componentRef.setInput('recordId', 'g2');
+      fixture.componentRef.setInput('draftKey', 'g2');
       fixture.detectChanges();
 
       // Assert
@@ -189,6 +190,76 @@ describe('DynamicFormComponent', () => {
       fixture.componentInstance.submitForm();
 
       expect(submitted.length).toBe(1);
+    });
+  });
+
+  describe('szkic', () => {
+    function notice(): HTMLElement | null {
+      return (fixture.nativeElement as HTMLElement).querySelector('app-draft-notice');
+    }
+
+    it('powinien odtworzyć zmienione pola po ponownym otwarciu formularza', () => {
+      // Arrange
+      setup();
+      edit('name', 'Zmieniona nazwa');
+      edit('completionDate', new Date(2024, 1, 1));
+      edit('rating', 7);
+
+      // Act
+      fixture.destroy();
+      setup({ ...SAVED_GAME, genre: 'FPS' });
+
+      // Assert
+      expect(valueOf('name')).toBe('Zmieniona nazwa');
+      expect(valueOf('completionDate')).toEqual(new Date(2024, 1, 1));
+      expect(fixture.componentInstance.getRatingDisplay('rating')).toBe('7/10');
+      expect(valueOf('genre')).toBe('FPS');
+      expect(notice()).not.toBeNull();
+    });
+
+    it('powinien zapisać szkic pod poprzednią grą przy przejściu do innej', () => {
+      setup();
+      edit('name', 'Zmieniona nazwa');
+
+      fixture.componentRef.setInput('initialValue', { ...SAVED_GAME, name: 'DLC' });
+      fixture.componentRef.setInput('draftKey', 'g2');
+      fixture.detectChanges();
+      expect(valueOf('name')).toBe('DLC');
+      expect(notice()).toBeNull();
+
+      fixture.componentRef.setInput('initialValue', SAVED_GAME);
+      fixture.componentRef.setInput('draftKey', 'g1');
+      fixture.detectChanges();
+      expect(valueOf('name')).toBe('Zmieniona nazwa');
+    });
+
+    it('powinien wrócić do zapisanych danych po odrzuceniu szkicu', () => {
+      setup();
+      edit('name', 'Zmieniona nazwa');
+      fixture.destroy();
+      setup();
+
+      notice()!.querySelector('button')!.click();
+      fixture.detectChanges();
+      expect(valueOf('name')).toBe('Zelda');
+      expect(notice()).toBeNull();
+
+      fixture.destroy();
+      setup();
+      expect(valueOf('name')).toBe('Zelda');
+    });
+
+    it('nie powinien zostawiać szkicu po zapisie', () => {
+      setup();
+      edit('name', 'Zmieniona nazwa');
+
+      fixture.componentInstance.submitForm();
+      fixture.destroy();
+      setup();
+
+      expect(submitted).toEqual([]);
+      expect(valueOf('name')).toBe('Zelda');
+      expect(notice()).toBeNull();
     });
   });
 });
