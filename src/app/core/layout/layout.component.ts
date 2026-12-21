@@ -6,11 +6,20 @@ import { ButtonModule } from 'primeng/button';
 import { filter, map } from 'rxjs';
 import { WishlistStore } from '../../features/wishlist/wishlist.store';
 import { HeaderComponent } from '../ui/header/header.component';
+import { RouterScrollDirective } from './router-scroll.directive';
 
 @Component({
   standalone: true,
   selector: 'app-layout',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, HeaderComponent, ButtonModule, BadgeModule],
+  imports: [
+    RouterOutlet,
+    RouterLink,
+    RouterLinkActive,
+    RouterScrollDirective,
+    HeaderComponent,
+    ButtonModule,
+    BadgeModule,
+  ],
   templateUrl: './layout.component.html',
   styleUrl: './layout.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush

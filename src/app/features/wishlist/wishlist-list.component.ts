@@ -54,7 +54,7 @@ const TAB_ROUTES: Record<WishlistTab, string[]> = {
         </p-tablist>
       </p-tabs>
 
-      @if (loading()) {
+      @if (loading() && !hasItems()) {
         <div class="loading-container">
           <p-progressSpinner />
         </div>
@@ -212,6 +212,8 @@ export class WishlistListComponent {
   portEntries = this.store.portWatchEntries;
   foundPortsCount = this.store.foundPortsCount;
   loading = this.store.loading;
+  /** Odświeżenie po zapisie nie chowa listy, która już jest na ekranie */
+  readonly hasItems = computed(() => this.store.items().length > 0);
   checkingPorts = this.store.checkingPorts;
   portCheckError = this.store.portCheckError;
 
