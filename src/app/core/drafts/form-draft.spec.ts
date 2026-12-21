@@ -1,5 +1,5 @@
 import { FormControl, FormGroup } from '@angular/forms';
-import { autosaveDraft, removeDraft, restoreDraft, saveDraft } from './form-draft';
+import { autosaveDraft, removeDraft, restoreDraft, saveDraft, takeDraft } from './form-draft';
 
 function createForm(): FormGroup {
   return new FormGroup({
@@ -80,6 +80,49 @@ describe('form-draft', () => {
     saveDraft('g1', form);
 
     expect(restoreDraft('g1', createForm())).toBe(new Date(2026, 11, 21, 12, 0).toISOString());
+  });
+
+  it('powinien zdjąć szkic na czas zapisu i oddać go tylko po nieudanym zapisie', () => {
+    // Arrange
+    const form = createForm();
+    edit(form, 'name', 'Hades');
+    saveDraft('new', form);
+
+    // Act
+    const restoreAfterFailure = takeDraft('new', form);
+    expect(restoreDraft('new', createForm())).toBeNull();
+    restoreAfterFailure();
+
+    // Assert
+    const reopened = createForm();
+    expect(restoreDraft('new', reopened)).not.toBeNull();
+    expect(reopened.value.name).toBe('Hades');
+  });
+
+  it('nieudany zapis nie powinien nadpisać następnego formularza ani innych nieudanych zapisów', () => {
+    // Arrange — dwa zapisy kończą się błędem, gdy użytkownik wypełnia już trzeci formularz
+    const [first, second, third] = ['Pierwsza', 'Druga', 'Trzecia'].map((name) => {
+      const form = createForm();
+      edit(form, 'name', name);
+      return form;
+    });
+    const restoreFirst = takeDraft('new', first);
+    const restoreSecond = takeDraft('new', second);
+    restoreFirst();
+    restoreSecond();
+    saveDraft('new', third);
+
+    // Act — każde otwarcie kończy się udanym zapisem
+    const names = Array.from({ length: 4 }, () => {
+      const form = createForm();
+      const savedAt = restoreDraft('new', form);
+      removeDraft('new');
+      return savedAt && form.value.name;
+    });
+
+    // Assert
+    expect(names).toEqual(['Trzecia', 'Pierwsza', 'Druga', null]);
+    expect(localStorage.length).toBe(0);
   });
 
   it('powinien zapisywać chwilę po zmianie, a po zakończeniu przestać', () => {

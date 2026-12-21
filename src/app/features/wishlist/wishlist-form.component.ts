@@ -175,14 +175,21 @@ export class WishlistFormComponent {
 
   onSubmit(data: Partial<WishlistItem>): void {
     const mode = this.mode();
-    this.store.upsert({ ...data, id: this.id, awaitingPort: mode === 'port' } as WishlistItem);
+    const item = { ...data, id: this.id, awaitingPort: mode === 'port' } as WishlistItem;
+    const restoreDraft = this.dynamicForm().takeDraft();
+    void this.store.upsert(item).then((isSaved) => {
+      if (!isSaved) {
+        restoreDraft();
+      } else if (mode === 'moveToWishlist') {
+        this.messageService.add({
+          severity: 'success',
+          summary: 'Przeniesiono',
+          detail: 'Gra jest teraz na liście życzeń',
+        });
+      }
+    });
 
     if (mode === 'moveToWishlist') {
-      this.messageService.add({
-        severity: 'success',
-        summary: 'Przeniesiono',
-        detail: 'Gra jest teraz na liście życzeń',
-      });
       this.router.navigate(['/wishlist']);
     } else {
       this.navigateBack();

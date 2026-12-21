@@ -1,5 +1,8 @@
 import { Injectable, Signal, computed, effect, inject, signal, untracked } from '@angular/core';
+import { MessageService } from 'primeng/api';
+import { firstValueFrom } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
+import { getSaveFailedMessage } from '../../core/drafts/form-draft';
 import { formatDateToIsoDate } from '../../core/utils/date.utils';
 import { PortChecksService } from './port-checks.service';
 import { WishlistService } from './wishlist.service';
@@ -15,6 +18,7 @@ export class WishlistStore {
   private readonly api = inject(WishlistService);
   private readonly portChecksApi = inject(PortChecksService);
   private readonly auth = inject(AuthService);
+  private readonly messages = inject(MessageService);
 
   readonly items = signal<WishlistItem[]>([]);
   readonly loading = signal(false);
@@ -141,25 +145,26 @@ export class WishlistStore {
     this.selectedId.set(id);
   }
 
-  upsert(item: WishlistItem): void {
+  /** Zapisuje pozycję; `false`, gdy się nie udało (użytkownik widzi wtedy komunikat). */
+  async upsert(item: WishlistItem): Promise<boolean> {
     const previousName = this.items().find((existing) => existing.id === item.id)?.name;
     // Nowa gra lub nowy tytuł: wynik trzeba poznać od razu, nie przy następnym sprawdzeniu
     const needsPortCheck = Boolean(item.awaitingPort) && (!item.id || previousName !== item.name);
-    const afterSave = (): void => {
-      this.loadItems();
-      if (needsPortCheck) {
-        void this.checkPorts();
-      }
-    };
+    const { id, ...itemData } = item;
 
-    if (item.id) {
-      const { id, ...itemData } = item;
-      this.api.update(id, itemData).subscribe(afterSave);
-    } else {
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
-      const { id: _id, ...itemData } = item;
-      this.api.create(itemData).subscribe(afterSave);
+    try {
+      await firstValueFrom<unknown>(id ? this.api.update(id, itemData) : this.api.create(itemData));
+    } catch (error) {
+      console.error('Nie udało się zapisać pozycji listy życzeń', error);
+      this.messages.add(getSaveFailedMessage(item.name));
+      return false;
     }
+
+    this.loadItems();
+    if (needsPortCheck) {
+      void this.checkPorts();
+    }
+    return true;
   }
 
   remove(id: string): void {

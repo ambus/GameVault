@@ -79,6 +79,23 @@ describe('GamesStore', () => {
     expect(store.filteredGames().map((game) => game.id)).toEqual(['new', 'old', 'undated']);
   });
 
+  it('powinien zgłosić nieudany zapis komunikatem i zwrócić false', async () => {
+    // Arrange
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const store = createStore();
+    const api = TestBed.inject(GamesService);
+    const addMessage = vi.spyOn(TestBed.inject(MessageService), 'add');
+    vi.spyOn(api, 'create').mockReturnValue(throwError(() => new Error('offline')));
+
+    // Act & Assert
+    expect(await store.upsert({ id: '', name: 'Hades' })).toBe(false);
+    expect(addMessage).toHaveBeenCalledWith(
+      expect.objectContaining({ severity: 'error', summary: 'Nie zapisano: Hades' }),
+    );
+    expect(await store.upsert({ id: '1', name: 'Hades' })).toBe(true);
+    expect(addMessage).toHaveBeenCalledTimes(1);
+  });
+
   it('nie powinien nasłuchiwać listy gier bez zalogowania', () => {
     // Arrange
     isAuthenticated.set(false);
@@ -208,14 +225,14 @@ describe('GamesStore — DLC', () => {
     expect(remove).toHaveBeenCalledWith('base');
   });
 
-  it('powinien pokazać komunikat, gdy zapis się nie uda', () => {
+  it('powinien pokazać komunikat, gdy zapis się nie uda', async () => {
     // Arrange
     update.mockReturnValueOnce(throwError(() => new Error('offline')));
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const add = vi.spyOn(TestBed.inject(MessageService), 'add');
 
     // Act
-    store.upsert({ id: 'other', name: 'Hades' });
+    await store.upsert({ id: 'other', name: 'Hades' });
 
     // Assert
     expect(add).toHaveBeenCalledWith(expect.objectContaining({ severity: 'error' }));

@@ -191,12 +191,15 @@ export class GameFormComponent {
     if (!isDlc(game)) {
       game.parentGameId = null;
     }
-    this.store.upsert(game);
-
+    const restoreDraft = this.dynamicForm()?.takeDraft();
     const wishlistId = this.wishlistIdToRemove();
-    if (wishlistId) {
-      this.wishlistStore.remove(wishlistId);
-    }
+    void this.store.upsert(game).then((isSaved) => {
+      if (!isSaved) {
+        restoreDraft?.();
+      } else if (wishlistId) {
+        this.wishlistStore.remove(wishlistId);
+      }
+    });
 
     this.navigateBack();
   }

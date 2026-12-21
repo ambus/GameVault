@@ -31,7 +31,11 @@ app-root {
   color: var(--color-error);
 }
 
-/* Okna nie dotykają krawędzi ekranu telefonu */
+/* Okna i komunikaty mieszczą się na ekranie telefonu */
 .p-dialog {
   max-width: calc(100vw - 2rem);
+}
+
+.p-toast {
+  max-width: calc(100vw - 40px); /* PrimeNG odsuwa komunikaty o 20px od krawędzi */
 }

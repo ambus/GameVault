@@ -1,7 +1,8 @@
 import { Injectable, Signal, computed, effect, inject, signal, untracked } from '@angular/core';
-import { MessageService } from 'primeng/api';
-import { Observable, Subscription, forkJoin, of, switchMap } from 'rxjs';
+import { MessageService, ToastMessageOptions } from 'primeng/api';
+import { Observable, Subscription, firstValueFrom, forkJoin, of, switchMap } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
+import { getSaveFailedMessage } from '../../core/drafts/form-draft';
 import { parseIsoDateToLocalDate } from '../../core/utils/date.utils';
 import { GamesService } from './games.service';
 import { Game, GameType, isDlc } from './games.types';
@@ -287,16 +288,16 @@ export class GamesStore {
     this.selectedId.set(id);
   }
 
-  // Lista odświeża się sama po zapisie (GamesService.watchAll)
-  upsert(game: Game): void {
-    if (game.id) {
-      const { id, ...gameData } = game;
-      this.runWrite(this.api.update(id, gameData));
-    } else {
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
-      const { id, ...gameData } = game;
-      this.runWrite(this.api.create(gameData));
-    }
+  /**
+   * Zapisuje grę; `false`, gdy się nie udało (użytkownik widzi wtedy komunikat).
+   * Lista odświeża się sama po zapisie (GamesService.watchAll).
+   */
+  upsert(game: Game): Promise<boolean> {
+    const { id, ...gameData } = game;
+    return this.runWrite(
+      id ? this.api.update(id, gameData) : this.api.create(gameData),
+      getSaveFailedMessage(game.name),
+    );
   }
 
   /**
@@ -308,21 +309,26 @@ export class GamesStore {
       ? forkJoin(dlcs.map((dlc) => this.api.update(dlc.id, { parentGameId: null })))
       : of([]);
 
-    this.runWrite(unlinkDlcs$.pipe(switchMap(() => this.api.delete(id))));
+    void this.runWrite(unlinkDlcs$.pipe(switchMap(() => this.api.delete(id))), {
+      severity: 'error',
+      summary: 'Nie usunięto gry',
+      detail: 'Sprawdź połączenie z internetem i spróbuj ponownie.',
+      life: 8000,
+    });
   }
 
   // Formularz zamyka się od razu, więc o nieudanym zapisie (np. brak sieci) informuje komunikat
-  private runWrite(write$: Observable<unknown>): void {
-    write$.subscribe({
-      error: (error: unknown) => {
-        console.error('Nie udało się zapisać gry', error);
-        this.messages.add({
-          severity: 'error',
-          summary: 'Nie zapisano zmian',
-          detail: 'Sprawdź połączenie z internetem i spróbuj ponownie.',
-          life: 8000,
-        });
-      },
-    });
+  private async runWrite(
+    write$: Observable<unknown>,
+    failureMessage: ToastMessageOptions,
+  ): Promise<boolean> {
+    try {
+      await firstValueFrom(write$);
+      return true;
+    } catch (error) {
+      console.error('Nie udało się zapisać gry', error);
+      this.messages.add(failureMessage);
+      return false;
+    }
   }
 }

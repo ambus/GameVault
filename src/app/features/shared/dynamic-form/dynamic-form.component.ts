@@ -24,7 +24,13 @@ import { RatingModule } from 'primeng/rating';
 import { SelectModule } from 'primeng/select';
 import { TextareaModule } from 'primeng/textarea';
 import { Subscription } from 'rxjs';
-import { autosaveDraft, removeDraft, restoreDraft, saveDraft } from '../../../core/drafts/form-draft';
+import {
+  autosaveDraft,
+  removeDraft,
+  restoreDraft,
+  saveDraft,
+  takeDraft,
+} from '../../../core/drafts/form-draft';
 import { formatDateToIsoDate, parseIsoDateToLocalDate } from '../../../core/utils/date.utils';
 import {
   UnsupportedImageError,
@@ -175,6 +181,13 @@ export class DynamicFormComponent {
   discardDraft(): void {
     this.form.markAsPristine();
     removeDraft(this.draftKey());
+  }
+
+  /** Zdejmuje szkic na czas zapisu; zwrócona funkcja przywraca go, gdy zapis się nie udał. */
+  takeDraft(): () => void {
+    const restore = takeDraft(this.draftKey(), this.form);
+    this.form.markAsPristine();
+    return restore;
   }
 
   onDiscardRestoredDraft(): void {
