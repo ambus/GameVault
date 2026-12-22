@@ -6,7 +6,7 @@ import { DialogModule } from 'primeng/dialog';
 import { InputTextModule } from 'primeng/inputtext';
 import { GameInfoStore } from './game-info.store';
 import { GameCandidate } from './game-info.types';
-import { describeCandidate, getDetails } from './game-info.utils';
+import { describeCandidate, getPlaytimes, getScores } from './game-info.utils';
 
 /** Szczegóły z IGDB w formularzu edycji, z możliwością wskazania właściwej gry. */
 @Component({
@@ -24,9 +24,13 @@ export class GameInfoPanelComponent {
 
   readonly entry = computed(() => this.store.entriesById().get(this.recordId()) ?? null);
   readonly info = computed(() => this.entry()?.igdb ?? null);
-  readonly details = computed(() => {
+  readonly scores = computed(() => {
     const info = this.info();
-    return info ? getDetails(info) : [];
+    return info ? getScores(info) : [];
+  });
+  readonly playtimes = computed(() => {
+    const info = this.info();
+    return info ? getPlaytimes(info) : [];
   });
 
   readonly dialogVisible = signal(false);

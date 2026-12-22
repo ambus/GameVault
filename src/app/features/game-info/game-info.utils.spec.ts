@@ -1,4 +1,12 @@
-import { describeCandidate, getDetails, getSummaryParts } from './game-info.utils';
+import {
+  describeCandidate,
+  describeInfo,
+  formatCount,
+  getPlaytimes,
+  getScores,
+  getScoreTier,
+  getSummary,
+} from './game-info.utils';
 
 const hades = {
   id: 1,
@@ -13,25 +21,68 @@ const hades = {
 
 describe('game-info.utils', () => {
   it('składa krótkie podsumowanie na kartę', () => {
-    expect(getSummaryParts(hades)).toEqual(['Recenzenci 93', 'Gracze 89', 'ok. 39,5 h']);
+    expect(getSummary(hades)).toEqual({
+      scores: [
+        { label: 'Recenzenci', score: 93, tier: 'high', note: '4 recenzje' },
+        { label: 'Gracze', score: 89, tier: 'high', note: '185 ocen' },
+      ],
+      hours: '39,5 h',
+    });
   });
 
   it('pomija brakujące dane i bierze najlepszy dostępny czas', () => {
-    expect(getSummaryParts({ id: 1, name: 'A', playerScore: 70, hoursFull: 12 })).toEqual([
-      'Gracze 70',
-      'ok. 12 h',
-    ]);
-    expect(getSummaryParts({ id: 1, name: 'A' })).toEqual([]);
-    expect(getSummaryParts(null)).toEqual([]);
+    expect(getSummary({ id: 1, name: 'A', playerScore: 70, hoursFull: 12 })).toEqual({
+      scores: [{ label: 'Gracze', score: 70, tier: 'mid', note: '0 ocen' }],
+      hours: '12 h',
+    });
+    expect(getSummary({ id: 1, name: 'A', criticScore: 40 })?.hours).toBeNull();
+    expect(getSummary({ id: 1, name: 'A' })).toBeNull();
+    expect(getSummary(null)).toBeNull();
   });
 
-  it('w szczegółach podaje liczbę ocen i wszystkie czasy', () => {
-    expect(getDetails(hades)).toEqual([
-      { label: 'Recenzenci', value: '93/100', note: 'recenzji: 4' },
-      { label: 'Gracze', value: '89/100', note: 'ocen: 185' },
-      { label: 'Fabuła i dodatki', value: '39,5 h' },
-      { label: 'Na 100%', value: '87,5 h' },
+  it('dzieli oceny na dobre, przeciętne i słabe', () => {
+    expect([100, 75, 74, 50, 49, 0].map(getScoreTier)).toEqual([
+      'high',
+      'high',
+      'mid',
+      'mid',
+      'low',
+      'low',
     ]);
+  });
+
+  it('odmienia liczbę ocen', () => {
+    const forms: [string, string, string] = ['ocena', 'oceny', 'ocen'];
+    expect([1, 2, 4, 5, 12, 22, 25, 1500].map((count) => formatCount(count, forms))).toEqual([
+      '1 ocena',
+      '2 oceny',
+      '4 oceny',
+      '5 ocen',
+      '12 ocen',
+      '22 oceny',
+      '25 ocen',
+      '1500 ocen',
+    ]);
+  });
+
+  it('porównuje czasy przejścia z najdłuższym', () => {
+    expect(getPlaytimes({ ...hades, hoursMain: 2 })).toEqual([
+      { label: 'Sama fabuła', value: '2 h', share: 4 },
+      { label: 'Fabuła i dodatki', value: '39,5 h', share: 45 },
+      { label: 'Na 100%', value: '87,5 h', share: 100 },
+    ]);
+    expect(getPlaytimes({ id: 1, name: 'A' })).toEqual([]);
+  });
+
+  it('opisuje wszystkie dane w podpowiedzi', () => {
+    expect(describeInfo(hades)).toBe(
+      [
+        'Recenzenci: 93/100 (4 recenzje)',
+        'Gracze: 89/100 (185 ocen)',
+        'Fabuła i dodatki: 39,5 h',
+        'Na 100%: 87,5 h',
+      ].join('\n'),
+    );
   });
 
   it('opisuje grę z wyszukiwarki rokiem, rodzajem i platformami', () => {

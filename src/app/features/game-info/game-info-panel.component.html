@@ -8,30 +8,60 @@
       [outlined]="true"
       (onClick)="openDialog()"
     />
+    @if (info(); as game) {
+      <p class="panel-source">
+        Według IGDB:
+        @if (game.url) {
+          <a [href]="game.url" target="_blank" rel="noopener">
+            {{ game.name }}
+            <i class="pi pi-external-link" aria-hidden="true"></i>
+          </a>
+        } @else {
+          {{ game.name }}
+        }
+      </p>
+    }
   </div>
 
-  @if (info(); as game) {
-    @if (details().length) {
-      <dl class="details">
-        @for (detail of details(); track detail.label) {
-          <div class="detail">
-            <dt>{{ detail.label }}</dt>
-            <dd>
-              {{ detail.value }}
-              @if (detail.note) {
-                <span class="detail-note">{{ detail.note }}</span>
-              }
-            </dd>
-          </div>
+  @if (info()) {
+    @if (scores().length) {
+      <ul class="scores">
+        @for (score of scores(); track score.label) {
+          <li class="score-tile" [attr.data-score-tier]="score.tier">
+            <span class="score-label">{{ score.label }}</span>
+            <span class="score-value"> {{ score.score }}<span class="score-max">/100</span> </span>
+            <span class="bar" aria-hidden="true">
+              <span class="bar-fill" [style.width.%]="score.score"></span>
+            </span>
+            <span class="score-note">{{ score.note }}</span>
+          </li>
         }
-      </dl>
-    } @else {
+      </ul>
+    }
+
+    @if (playtimes().length) {
+      <div class="playtime">
+        <h4 class="section-title">
+          <i class="pi pi-clock" aria-hidden="true"></i>
+          Czas przejścia
+        </h4>
+        <dl class="playtimes">
+          @for (time of playtimes(); track time.label) {
+            <div class="playtime-row">
+              <dt>{{ time.label }}</dt>
+              <dd class="bar" aria-hidden="true">
+                <span class="bar-fill" [style.width.%]="time.share"></span>
+              </dd>
+              <dd class="playtime-value">{{ time.value }}</dd>
+            </div>
+          }
+        </dl>
+      </div>
+    }
+
+    @if (!scores().length && !playtimes().length) {
       <p class="panel-note">IGDB nie ma jeszcze ocen ani czasu przejścia tej gry.</p>
     }
-    <p class="panel-note">
-      Źródło: IGDB,
-      <a [href]="game.url" target="_blank" rel="noopener">{{ game.name }}</a>
-    </p>
   } @else if (entry()?.isManual) {
     <p class="panel-note">Dane tej gry są wyłączone.</p>
   } @else if (entry()) {

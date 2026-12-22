@@ -39,3 +39,19 @@ app-root {
 .p-toast {
   max-width: calc(100vw - 40px); /* PrimeNG odsuwa komunikaty o 20px od krawędzi */
 }
+
+/* Kolor oceny z IGDB zależy od progu: dobra, przeciętna albo słaba */
+[data-score-tier='high'] {
+  --score-color: var(--color-score-high);
+  --score-bg: var(--color-score-high-bg);
+}
+
+[data-score-tier='mid'] {
+  --score-color: var(--color-score-mid);
+  --score-bg: var(--color-score-mid-bg);
+}
+
+[data-score-tier='low'] {
+  --score-color: var(--color-score-low);
+  --score-bg: var(--color-score-low-bg);
+}

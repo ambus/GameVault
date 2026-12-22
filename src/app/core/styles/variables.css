@@ -61,6 +61,17 @@
   --color-dlc-border: rgba(167, 139, 250, 0.55);
   --color-dlc-hover-bg: rgba(167, 139, 250, 0.14);
 
+  /* Colors - Scores and playtime from IGDB */
+  --color-score-high: #4ade80;
+  --color-score-high-bg: rgba(74, 222, 128, 0.14);
+  --color-score-mid: #facc15;
+  --color-score-mid-bg: rgba(250, 204, 21, 0.14);
+  --color-score-low: #f87171;
+  --color-score-low-bg: rgba(248, 113, 113, 0.14);
+  --color-playtime: #60a5fa;
+  --color-info-tile-bg: rgba(255, 255, 255, 0.04);
+  --color-bar-track: rgba(255, 255, 255, 0.08);
+
   /* Colors - Ports to Switch (wishlist) */
   --color-port-available-border: rgba(74, 222, 128, 0.55);
   --color-port-announced-border: rgba(96, 165, 250, 0.55);
