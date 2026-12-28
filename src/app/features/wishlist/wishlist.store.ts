@@ -42,28 +42,11 @@ export class WishlistStore {
   readonly filteredItems: Signal<WishlistItem[]> = computed(() => {
     const q = this.query().toLowerCase();
 
-    const filtered = this.items().filter((item) => {
+    return this.items().filter((item) => {
       const name = (item.name ?? '').toLowerCase();
       const comment = (item.comment ?? '').toLowerCase();
 
       return !item.awaitingPort && (!q || name.includes(q) || comment.includes(q));
-    });
-
-    return filtered.sort((a, b) => {
-      const dateA = a.releaseDate;
-      const dateB = b.releaseDate;
-
-      // Pieces without a date first (interpreted as already released)
-      if (!dateA && dateB) return -1;
-      if (dateA && !dateB) return 1;
-
-      // Both have dates, sort by earliest first
-      if (dateA && dateB && dateA !== dateB) {
-        return dateA.localeCompare(dateB);
-      }
-
-      // Both missing dates or dates are equal, sort by name
-      return (a.name ?? '').localeCompare(b.name ?? '');
     });
   });
 

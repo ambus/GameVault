@@ -17,6 +17,7 @@ import { CardModule } from 'primeng/card';
 import { DialogModule } from 'primeng/dialog';
 import { InputTextModule } from 'primeng/inputtext';
 import { TagModule } from 'primeng/tag';
+import { RETURN_TO_LIST } from '../../../core/layout/router-scroll.directive';
 import { PricePrivacyService } from '../../../core/privacy/price-privacy.service';
 import { formatDisplayDate } from '../../../core/utils/date.utils';
 import { resolveImageUrl } from '../../../core/utils/image.utils';
@@ -41,6 +42,7 @@ interface GameFormNavigationState {
   gameData?: Record<string, unknown>;
   fromWishlistId?: string;
   returnToGameId?: string;
+  returnToWishlist?: boolean;
 }
 
 @Component({
@@ -89,6 +91,9 @@ export class GameFormComponent {
   readonly wishlistIdToRemove = signal<string | null>(null);
   /** Gra, na którą wracamy po zapisie/anulowaniu (np. po dodaniu DLC z poziomu gry głównej) */
   readonly returnToGameId = signal<string | null>(null);
+
+  /** Preorder otwarty z listy życzeń: po zamknięciu wracamy na nią, a nie do gier */
+  private readonly returnToWishlist = signal(false);
 
   /** Nowe DLC i gra z listy życzeń mają szkice osobne od zwykłej nowej gry */
   readonly draftKey = computed(() => {
@@ -142,6 +147,7 @@ export class GameFormComponent {
     this.prefilledData.set(state?.gameData ?? null);
     this.wishlistIdToRemove.set(state?.fromWishlistId ?? null);
     this.returnToGameId.set(state?.returnToGameId ?? null);
+    this.returnToWishlist.set(state?.returnToWishlist ?? false);
 
     this.deleteForm = this.fb.group({
       confirmName: ['', [Validators.required]]
@@ -220,6 +226,10 @@ export class GameFormComponent {
   }
 
   private navigateBack(): void {
+    if (this.returnToWishlist()) {
+      this.router.navigate(['/wishlist'], { info: RETURN_TO_LIST });
+      return;
+    }
     const returnToGameId = this.returnToGameId();
     this.router.navigate(returnToGameId ? ['/games', returnToGameId] : ['/games']);
   }
@@ -294,7 +304,11 @@ export class GameFormComponent {
       this.closeDeleteDialog();
       // Po usunięciu DLC wracamy do gry głównej, jeśli istnieje
       const parentId = this.parentGame()?.id;
-      this.router.navigate(parentId ? ['/games', parentId] : ['/games']);
+      if (parentId && !this.returnToWishlist()) {
+        this.router.navigate(['/games', parentId]);
+      } else {
+        this.navigateBack();
+      }
     }
   }
 }

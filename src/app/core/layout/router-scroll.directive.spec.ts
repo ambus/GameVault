@@ -2,7 +2,7 @@ import { Location } from '@angular/common';
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router, RouterOutlet, provideRouter } from '@angular/router';
-import { KEEP_SCROLL, RouterScrollDirective } from './router-scroll.directive';
+import { KEEP_SCROLL, RETURN_TO_LIST, RouterScrollDirective } from './router-scroll.directive';
 
 @Component({ template: '' })
 class PageComponent {}
@@ -62,6 +62,17 @@ describe('RouterScrollDirective', () => {
 
     await goTo('/games');
     expect(container.scrollTop).toBe(1800);
+  });
+
+  it('wraca na miejsce na liście życzeń po zamknięciu gry otwartej z tej listy', async () => {
+    await goTo('/wishlist');
+    container.scrollTop = 600;
+    await goTo('/games/1');
+    expect(container.scrollTop).toBe(0);
+
+    await router.navigateByUrl('/wishlist', { info: RETURN_TO_LIST });
+    await settle();
+    expect(container.scrollTop).toBe(600);
   });
 
   it('po przejściu do innego działu zaczyna od góry, a „Wstecz” wraca na miejsce', async () => {

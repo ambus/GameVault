@@ -15,6 +15,18 @@ export interface WishlistItem {
   awaitingPort?: boolean | null;
 }
 
+/** Pozycja zakładki „Do kupienia”: życzenie albo zamówiony preorder z listy gier. */
+export interface WishlistEntry {
+  item: WishlistItem;
+  /** `item.id` jest wtedy identyfikatorem gry, nie pozycji listy życzeń */
+  isPreorder: boolean;
+}
+
+export interface WishlistSections {
+  released: WishlistEntry[];
+  upcoming: WishlistEntry[];
+}
+
 export type WishlistTab = 'wishlist' | 'ports';
 
 export type PortPlatform = 'switch' | 'switch2';

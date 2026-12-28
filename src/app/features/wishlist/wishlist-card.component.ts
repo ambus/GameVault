@@ -13,7 +13,14 @@ import { formatCheckedAt } from './wishlist-ports.utils';
 @Component({
   standalone: true,
   selector: 'app-wishlist-card',
-  imports: [CommonModule, CardModule, TooltipModule, ButtonModule, TagModule, GameInfoSummaryComponent],
+  imports: [
+    CommonModule,
+    CardModule,
+    TooltipModule,
+    ButtonModule,
+    TagModule,
+    GameInfoSummaryComponent,
+  ],
   template: `
     <p-card
       styleClass="game-card"
@@ -24,44 +31,55 @@ import { formatCheckedAt } from './wishlist-ports.utils';
       <div class="game-card-content">
         <div class="game-header">
           <h3 class="game-title">{{ item().name }}</h3>
-          <div class="game-actions">
-            @if (portStatus()) {
+          @if (!isPreorder()) {
+            <div class="game-actions">
+              @if (portStatus()) {
+                <p-button
+                  icon="pi pi-heart"
+                  [rounded]="true"
+                  [text]="true"
+                  severity="secondary"
+                  size="small"
+                  (click)="onMoveToWishlist($event)"
+                  pTooltip="Przenieś na listę życzeń"
+                  tooltipPosition="top"
+                  ariaLabel="Przenieś na listę życzeń"
+                />
+              } @else {
+                <p-button
+                  icon="pi pi-arrow-right"
+                  [rounded]="true"
+                  [text]="true"
+                  severity="secondary"
+                  size="small"
+                  (click)="onMoveToGames($event)"
+                  pTooltip="Przenieś do gier"
+                  tooltipPosition="top"
+                />
+              }
               <p-button
-                icon="pi pi-heart"
+                icon="pi pi-trash"
                 [rounded]="true"
                 [text]="true"
                 severity="secondary"
                 size="small"
-                (click)="onMoveToWishlist($event)"
-                pTooltip="Przenieś na listę życzeń"
+                (click)="onRemove($event)"
+                [pTooltip]="portStatus() ? 'Usuń' : 'Usuń z listy życzeń'"
                 tooltipPosition="top"
-                ariaLabel="Przenieś na listę życzeń"
+                ariaLabel="Usuń"
               />
-            } @else {
-              <p-button
-                icon="pi pi-arrow-right"
-                [rounded]="true"
-                [text]="true"
-                severity="secondary"
-                size="small"
-                (click)="onMoveToGames($event)"
-                pTooltip="Przenieś do gier"
-                tooltipPosition="top"
-              />
-            }
-            <p-button
-              icon="pi pi-trash"
-              [rounded]="true"
-              [text]="true"
-              severity="secondary"
-              size="small"
-              (click)="onRemove($event)"
-              [pTooltip]="portStatus() ? 'Usuń' : 'Usuń z listy życzeń'"
-              tooltipPosition="top"
-              ariaLabel="Usuń"
-            />
-          </div>
+            </div>
+          }
         </div>
+
+        @if (isPreorder()) {
+          <p-tag
+            class="preorder-tag"
+            value="Zamówiony preorder"
+            severity="info"
+            icon="pi pi-shopping-cart"
+          />
+        }
 
         @if (portStatus(); as status) {
           <div class="port-status">
@@ -222,6 +240,9 @@ import { formatCheckedAt } from './wishlist-ports.utils';
         display: flex;
         gap: 0.25rem;
       }
+      .preorder-tag {
+        align-self: flex-start;
+      }
       .game-icons {
         display: flex;
         gap: 0.5rem;
@@ -346,6 +367,8 @@ export class WishlistCardComponent {
   readonly info = input<GameInfo | null>(null);
   /** Tylko dla gier czekających na port */
   portStatus = input<PortStatus | null>(null);
+  /** Zamówiony preorder z listy gier: tu tylko do podglądu, edytuje się go w grach */
+  readonly isPreorder = input(false);
   cardClick = output<WishlistItem>();
   remove = output<string>();
   moveToGames = output<WishlistItem>();

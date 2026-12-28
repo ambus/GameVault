@@ -35,6 +35,14 @@ describe('WishlistCardComponent', () => {
     expect(element().querySelector('.port-status')).toBeNull();
   });
 
+  it('oznacza zamówiony preorder i nie pozwala go usunąć ani przenieść z listy życzeń', () => {
+    fixture.componentRef.setInput('isPreorder', true);
+    render({ id: 'g1', name: 'Pokopia', platform: 'Nintendo Switch 2' });
+
+    expect(text('.preorder-tag .p-tag-label')).toEqual(['Zamówiony preorder']);
+    expect(element().querySelector('.game-actions')).toBeNull();
+  });
+
   it('pokazuje wydane i zapowiedziane porty z linkiem do eShopu i wyróżnia kartę', () => {
     render(portItem, {
       kind: 'found',

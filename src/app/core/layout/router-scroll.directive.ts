@@ -5,6 +5,9 @@ import { ActivatedRouteSnapshot, NavigationEnd, NavigationStart, Router } from '
 /** Znacznik tras z listami, które po powrocie z formularza mają wrócić na to samo miejsce. */
 export const KEEP_SCROLL = { keepScroll: true } as const;
 
+/** `info` nawigacji, która zamyka formularz i wraca na listę w innym dziale, niż otwarto formularz. */
+export const RETURN_TO_LIST = 'return-to-list';
+
 /**
  * Pozycja przewinięcia kontenera wspólnego dla wszystkich widoków (strona sama się nie przewija,
  * więc `withInMemoryScrolling` routera tu nie działa). Każdy widok otwiera się od góry, a lista
@@ -19,6 +22,7 @@ export class RouterScrollDirective {
   private readonly positions = new Map<string, number>();
   private previousPath = '';
   private isBackNavigation = false;
+  private isReturnToList = false;
 
   constructor() {
     this.router.events.pipe(takeUntilDestroyed()).subscribe((event) => {
@@ -26,6 +30,7 @@ export class RouterScrollDirective {
         this.previousPath = getPath(this.router.url);
         this.positions.set(this.previousPath, this.container.scrollTop);
         this.isBackNavigation = event.navigationTrigger === 'popstate';
+        this.isReturnToList = this.router.currentNavigation()?.extras.info === RETURN_TO_LIST;
       } else if (event instanceof NavigationEnd) {
         this.scrollTo(getPath(event.urlAfterRedirects));
       }
@@ -36,7 +41,10 @@ export class RouterScrollDirective {
     if (path === this.previousPath) {
       return;
     }
-    const isReturn = this.isBackNavigation || getSection(path) === getSection(this.previousPath);
+    const isReturn =
+      this.isBackNavigation ||
+      this.isReturnToList ||
+      getSection(path) === getSection(this.previousPath);
     const position = isReturn && this.keepsScroll() ? (this.positions.get(path) ?? 0) : 0;
     // Dopiero po wyrenderowaniu widoku kontener ma wysokość, do której da się przewinąć
     afterNextRender(

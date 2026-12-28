@@ -7,11 +7,14 @@ import { ButtonModule } from 'primeng/button';
 import { MessageModule } from 'primeng/message';
 import { ProgressSpinnerModule } from 'primeng/progressspinner';
 import { TabsModule } from 'primeng/tabs';
+import { formatDateToIsoDate } from '../../core/utils/date.utils';
 import { WishlistCardComponent } from './wishlist-card.component';
 import { GameInfoStore } from '../game-info/game-info.store';
+import { GamesStore } from '../games/games.store';
 import { WishlistStore } from './wishlist.store';
-import { WishlistItem, WishlistTab } from './wishlist.types';
+import { WishlistEntry, WishlistItem, WishlistTab } from './wishlist.types';
 import { formatCheckedAt } from './wishlist-ports.utils';
+import { getWishlistSections } from './wishlist-sections.utils';
 
 const TAB_ROUTES: Record<WishlistTab, string[]> = {
   wishlist: ['/wishlist'],
@@ -37,7 +40,7 @@ const TAB_ROUTES: Record<WishlistTab, string[]> = {
           <p-tab value="wishlist">
             <i class="pi pi-heart" aria-hidden="true"></i>
             <span>Do kupienia</span>
-            <span class="tab-count">{{ items().length }}</span>
+            <span class="tab-count">{{ entriesCount() }}</span>
           </p-tab>
           <p-tab value="ports">
             <i class="pi pi-hourglass" aria-hidden="true"></i>
@@ -54,29 +57,44 @@ const TAB_ROUTES: Record<WishlistTab, string[]> = {
         </p-tablist>
       </p-tabs>
 
-      @if (loading() && !hasItems()) {
+      @if (isInitialLoading()) {
         <div class="loading-container">
           <p-progressSpinner />
         </div>
       } @else if (tab === 'wishlist') {
-        @if (items().length === 0) {
+        @if (preordersFailed()) {
+          <p-message severity="warn" styleClass="ports-error">
+            Nie udało się wczytać zamówionych preorderów z listy gier.
+          </p-message>
+        }
+        @if (entriesCount() === 0) {
           <div class="empty-state">
             <i class="pi pi-heart-fill empty-icon"></i>
             <h3>Twoja lista życzeń jest pusta</h3>
             <p>Dodaj gry, które chcesz kupić w przyszłości.</p>
           </div>
         } @else {
-          <div class="wishlist-grid">
-            @for (item of items(); track item.id) {
-              <app-wishlist-card
-                [item]="item"
-                [info]="gameInfoById().get(item.id)?.igdb ?? null"
-                (cardClick)="onEdit(item.id)"
-                (remove)="onRemove($event)"
-                (moveToGames)="onMoveToGames($event)"
-              />
-            }
-          </div>
+          @for (section of sections(); track section.title) {
+            <section class="wishlist-section">
+              <h2 class="section-title">
+                <i [class]="section.icon" aria-hidden="true"></i>
+                <span>{{ section.title }}</span>
+                <span class="tab-count">{{ section.entries.length }}</span>
+              </h2>
+              <div class="wishlist-grid">
+                @for (entry of section.entries; track entry.item.id) {
+                  <app-wishlist-card
+                    [item]="entry.item"
+                    [isPreorder]="entry.isPreorder"
+                    [info]="gameInfoById().get(entry.item.id)?.igdb ?? null"
+                    (cardClick)="onOpen(entry)"
+                    (remove)="onRemove($event)"
+                    (moveToGames)="onMoveToGames($event)"
+                  />
+                }
+              </div>
+            </section>
+          }
         }
       } @else {
         <div class="ports-toolbar">
@@ -108,8 +126,8 @@ const TAB_ROUTES: Record<WishlistTab, string[]> = {
             <i class="pi pi-hourglass empty-icon"></i>
             <h3>Nie czekasz na żaden port</h3>
             <p>
-              Dodaj grę z PC, którą chcesz ograć na Switchu. Gdy w eShopie pojawi się jej wersja
-              na Switcha, zobaczysz to tutaj.
+              Dodaj grę z PC, którą chcesz ograć na Switchu. Gdy w eShopie pojawi się jej wersja na
+              Switcha, zobaczysz to tutaj.
             </p>
           </div>
         } @else {
@@ -145,6 +163,26 @@ const TAB_ROUTES: Record<WishlistTab, string[]> = {
       .tab-count {
         color: var(--color-text-secondary);
         font-weight: 400;
+      }
+      .wishlist-section + .wishlist-section {
+        margin-top: 2.5rem;
+      }
+      .section-title {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        margin: 0 0 1rem;
+        font-size: 1.125rem;
+        font-weight: 600;
+        color: var(--color-dark-text);
+      }
+      /* Kreska oddzielająca sekcje, od nagłówka do prawej krawędzi */
+      .section-title::after {
+        content: '';
+        flex: 1;
+        height: 1px;
+        margin-left: 0.5rem;
+        background-color: var(--color-section-divider);
       }
       .wishlist-grid {
         display: grid;
@@ -201,6 +239,7 @@ const TAB_ROUTES: Record<WishlistTab, string[]> = {
 })
 export class WishlistListComponent {
   private readonly store = inject(WishlistStore);
+  private readonly gamesStore = inject(GamesStore);
   readonly gameInfoById = inject(GameInfoStore).entriesById;
   private readonly router = inject(Router);
   private readonly confirmationService = inject(ConfirmationService);
@@ -208,12 +247,35 @@ export class WishlistListComponent {
 
   readonly tab: WishlistTab = inject(ActivatedRoute).snapshot.data['tab'] ?? 'wishlist';
 
-  items = this.store.filteredItems;
+  private readonly groupedEntries = computed(() =>
+    getWishlistSections(
+      this.store.filteredItems(),
+      this.gamesStore.games(),
+      formatDateToIsoDate(new Date()),
+    ),
+  );
+  /** Tylko sekcje, w których coś jest */
+  readonly sections = computed(() => {
+    const { released, upcoming } = this.groupedEntries();
+    return [
+      { title: 'Już po premierze', icon: 'pi pi-check-circle', entries: released },
+      { title: 'Przed premierą', icon: 'pi pi-calendar', entries: upcoming },
+    ].filter((section) => section.entries.length > 0);
+  });
+  readonly entriesCount = computed(() => {
+    const { released, upcoming } = this.groupedEntries();
+    return released.length + upcoming.length;
+  });
+  readonly preordersFailed = this.gamesStore.loadFailed;
   portEntries = this.store.portWatchEntries;
   foundPortsCount = this.store.foundPortsCount;
-  loading = this.store.loading;
   /** Odświeżenie po zapisie nie chowa listy, która już jest na ekranie */
-  readonly hasItems = computed(() => this.store.items().length > 0);
+  readonly isInitialLoading = computed(() => {
+    if (this.tab === 'ports') {
+      return this.store.loading() && this.store.items().length === 0;
+    }
+    return (this.store.loading() || this.gamesStore.loading()) && this.entriesCount() === 0;
+  });
   checkingPorts = this.store.checkingPorts;
   portCheckError = this.store.portCheckError;
 
@@ -225,6 +287,14 @@ export class WishlistListComponent {
   onTabChange(tab: string | number | undefined): void {
     if (tab === 'wishlist' || tab === 'ports') {
       this.router.navigate(TAB_ROUTES[tab]);
+    }
+  }
+
+  onOpen({ item, isPreorder }: WishlistEntry): void {
+    if (isPreorder) {
+      this.router.navigate(['/games', item.id], { state: { returnToWishlist: true } });
+    } else {
+      this.onEdit(item.id);
     }
   }
 
