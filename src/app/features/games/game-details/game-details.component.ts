@@ -72,7 +72,7 @@ export class GameDetailsComponent {
 
   readonly details = computed(() => {
     const game = this.game();
-    return game ? getGameDetails(game, this.pricePrivacy.mask(game.purchasePrice)) : [];
+    return game ? getGameDetails(game, (price) => this.pricePrivacy.mask(price)) : [];
   });
 
   private readonly failedCoverUrl = signal('');

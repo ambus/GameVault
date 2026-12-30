@@ -19,7 +19,8 @@ export interface DynamicFieldOption {
 export interface DynamicFieldCondition {
   field: string;
   value?: boolean | string | number | (boolean | string | number)[];
-  operator?: 'EQUALS' | 'NOT_EQUALS' | 'NOT_EMPTY' | 'EMPTY';
+  /** `CONTAINS`: pole z listą wartości (multiselect, tags) zawiera `value` */
+  operator?: 'EQUALS' | 'NOT_EQUALS' | 'NOT_EMPTY' | 'EMPTY' | 'CONTAINS';
 }
 
 export type DynamicFieldShowWhen =
@@ -40,5 +41,7 @@ export interface DynamicFieldConfig {
   validators?: ValidatorFn[];
   min?: number;
   max?: number;
+  /** Ile miejsc po przecinku można wpisać w polu liczbowym; domyślnie żadnego */
+  maxFractionDigits?: number;
   showWhen?: DynamicFieldShowWhen;
 }

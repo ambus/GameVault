@@ -1,11 +1,28 @@
 import { Validators } from '@angular/forms';
-import { DynamicFieldConfig } from '../../shared/dynamic-form/dynamic-form.types';
+import {
+  DynamicFieldCondition,
+  DynamicFieldConfig,
+} from '../../shared/dynamic-form/dynamic-form.types';
 import { GENRE_OPTIONS } from './genres';
 import { PLATFORM_OPTIONS } from './platforms';
 
 export const GAME_TYPE_FIELD_NAME = 'type';
 export const PARENT_GAME_FIELD_NAME = 'parentGameId';
 export const PLATFORMS_FIELD_NAME = 'platforms';
+export const PRICE_FIELD_NAME = 'purchasePrice';
+
+/** Kiedy gra ma cenę zakupu: nie jest z abonamentu ani pożyczona od kogoś */
+export const PRICE_CONDITIONS: DynamicFieldCondition[] = [
+  {
+    field: 'version',
+    operator: 'NOT_EQUALS',
+    value: 'subscription',
+  },
+  {
+    field: 'isBorrowedFrom',
+    value: false,
+  },
+];
 
 export const GAME_FORM_FIELDS: DynamicFieldConfig[] = [
   {
@@ -128,23 +145,15 @@ export const GAME_FORM_FIELDS: DynamicFieldConfig[] = [
     },
   },
   {
-    name: 'purchasePrice',
+    // GameFormComponent zamienia to pole na osobne ceny wybranych platform (createPriceFields)
+    name: PRICE_FIELD_NAME,
     type: 'number',
     label: 'Cena zakupu',
-    placeholder: '0.00',
+    placeholder: '0,00',
+    maxFractionDigits: 2,
     validators: [Validators.min(0)],
     showWhen: {
-      conditions: [
-        {
-          field: 'version',
-          operator: 'NOT_EQUALS',
-          value: 'subscription',
-        },
-        {
-          field: 'isBorrowedFrom',
-          value: false,
-        },
-      ],
+      conditions: PRICE_CONDITIONS,
     },
   },
 

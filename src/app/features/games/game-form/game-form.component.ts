@@ -26,7 +26,15 @@ import {
   GAME_FORM_FIELDS,
   PARENT_GAME_FIELD_NAME,
   PLATFORMS_FIELD_NAME,
+  PRICE_FIELD_NAME,
 } from '../schema/games-form.schema';
+import {
+  PlatformPrices,
+  createPriceFields,
+  getPriceFieldName,
+  omitPriceFields,
+  sumPrices,
+} from '../schema/platform-prices';
 import { getPlatformOptions, sortPlatforms } from '../schema/platforms';
 import { WishlistStore } from '../../wishlist/wishlist.store';
 
@@ -63,21 +71,26 @@ export class GameFormComponent {
 
   readonly editingId = signal<string | null>(null);
 
-  /** Pola formularza z listą gier głównych (bez edytowanej gry) i platformami spoza stałej listy */
+  /** Pola formularza z listą gier głównych (bez edytowanej gry), platformami spoza stałej listy i ich cenami */
   readonly fields = computed<DynamicFieldConfig[]>(() => {
     const editingId = this.editingId();
     const parentOptions = this.store
       .parentGameOptions()
       .filter((option) => option.value !== editingId);
     const platforms = this.initialValue()[PLATFORMS_FIELD_NAME] as string[] | null | undefined;
-    const optionsByField = new Map([
-      [PARENT_GAME_FIELD_NAME, parentOptions],
-      [PLATFORMS_FIELD_NAME, getPlatformOptions(platforms ?? [])],
-    ]);
-    return GAME_FORM_FIELDS.map((field) => ({
-      ...field,
-      options: optionsByField.get(field.name) ?? field.options,
-    }));
+    const platformOptions = getPlatformOptions(platforms ?? []);
+    return GAME_FORM_FIELDS.flatMap((field) => {
+      switch (field.name) {
+        case PARENT_GAME_FIELD_NAME:
+          return { ...field, options: parentOptions };
+        case PLATFORMS_FIELD_NAME:
+          return { ...field, options: platformOptions };
+        case PRICE_FIELD_NAME:
+          return createPriceFields(field, platformOptions);
+        default:
+          return field;
+      }
+    });
   });
   readonly dynamicForm = viewChild(DynamicFormComponent);
   readonly showDeleteDialog = signal(false);
@@ -106,8 +119,13 @@ export class GameFormComponent {
       if (!game) return {};
       // Maskowanie tylko przy ładowaniu — późniejsze przełączenia obsługuje efekt w konstruktorze,
       // żeby nie nadpisywać pozostałych edytowanych pól formularza
-      const purchasePrice = untracked(() => this.pricePrivacy.mask(game.purchasePrice));
-      return { ...game, type: game.type ?? 'game', purchasePrice };
+      const prices = untracked(() =>
+        (game.platforms ?? []).map((platform) => [
+          getPriceFieldName(platform),
+          this.pricePrivacy.mask(game.platformPrices?.[platform]),
+        ]),
+      );
+      return { ...game, type: game.type ?? 'game', ...Object.fromEntries(prices) };
     }
     return { type: 'game', ...this.prefilledData() };
   });
@@ -158,13 +176,18 @@ export class GameFormComponent {
       this.showDeleteDialog.set(false);
     });
 
-    // Odsłonięcie / ukrycie ceny w otwartym formularzu, o ile użytkownik jej nie edytował
+    // Odsłonięcie / ukrycie cen w otwartym formularzu, poza tymi, które użytkownik zmienił
     effect(() => {
       const revealed = this.pricePrivacy.pricesRevealed();
-      const control = this.dynamicForm()?.form?.get('purchasePrice');
-      const originalPrice = untracked(() => this.store.selectedGame())?.purchasePrice;
-      if (!this.editingId() || !control || control.dirty || originalPrice == null) return;
-      control.setValue(revealed ? originalPrice : 0);
+      const form = this.dynamicForm()?.form;
+      const originalPrices = untracked(() => this.store.selectedGame())?.platformPrices ?? {};
+      if (!this.editingId() || !form) return;
+      for (const [platform, price] of Object.entries(originalPrices)) {
+        const control = form.get(getPriceFieldName(platform));
+        if (control && !control.dirty) {
+          control.setValue(revealed ? price : 0);
+        }
+      }
     });
 
     // Reaguj na zmiany editingId i czyszcz selectedId gdy nie ma ID
@@ -178,25 +201,21 @@ export class GameFormComponent {
 
   onSubmitted(value: Record<string, unknown>): void {
     const id = this.editingId();
+    const platforms = sortPlatforms((value[PLATFORMS_FIELD_NAME] as string[] | null) ?? []);
+    const platformPrices = this.getSubmittedPrices(value, platforms);
+    const purchasePrice = sumPrices(platformPrices);
     const game: Game = {
-      ...value,
-      id: id || ''
-    } as Game;
+      ...omitPriceFields(value),
+      id: id || '',
+      platforms,
+      platformPrices: purchasePrice === null ? null : platformPrices,
+      purchasePrice
+    };
 
-    // Zamaskowana (0 zł) cena nie może nadpisać prawdziwej, jeśli użytkownik jej nie zmienił.
-    // `null` = pole ceny ukryte przez zmianę wersji lub pożyczenia, więc cena ma zniknąć
-    if (
-      id &&
-      game.purchasePrice !== null &&
-      !this.dynamicForm()?.isFieldDirty('purchasePrice')
-    ) {
-      game.purchasePrice = this.store.selectedGame()?.purchasePrice;
-    }
     // Tylko DLC ma grę główną
     if (!isDlc(game)) {
       game.parentGameId = null;
     }
-    game.platforms = sortPlatforms(game.platforms ?? []);
     const restoreDraft = this.dynamicForm()?.takeDraft();
     const wishlistId = this.wishlistIdToRemove();
     const isTitleNew = !id || game.name !== this.store.selectedGame()?.name;
@@ -214,6 +233,25 @@ export class GameFormComponent {
     });
 
     this.closeForm();
+  }
+
+  /**
+   * Ceny wybranych platform. Zamaskowana (0 zł) cena nie może nadpisać prawdziwej, jeśli użytkownik
+   * jej nie zmienił. `null` = brak ceny albo pole ukryte przez zmianę wersji, pożyczenia lub platform.
+   */
+  private getSubmittedPrices(value: Record<string, unknown>, platforms: string[]): PlatformPrices {
+    const originalPrices = this.store.selectedGame()?.platformPrices ?? {};
+    const prices: PlatformPrices = {};
+    for (const platform of platforms) {
+      const fieldName = getPriceFieldName(platform);
+      const isUnchanged = this.isEditing() && !this.dynamicForm()?.isFieldDirty(fieldName);
+      const price =
+        isUnchanged && value[fieldName] !== null ? originalPrices[platform] : value[fieldName];
+      if (typeof price === 'number') {
+        prices[platform] = price;
+      }
+    }
+    return prices;
   }
 
   onCancel(): void {

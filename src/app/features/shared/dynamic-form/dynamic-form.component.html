@@ -52,6 +52,8 @@
             [placeholder]="field.placeholder"
             [min]="field.min ?? 0"
             [max]="field.max"
+            [maxFractionDigits]="field.maxFractionDigits"
+            (keypress)="onNumberKeypress($event)"
             [showButtons]="true"
             [class.ng-invalid]="isFieldInvalid(field.name)"
             [class.ng-dirty]="isFieldInvalid(field.name)"

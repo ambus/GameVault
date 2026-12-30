@@ -9,10 +9,28 @@ export interface GameDetail {
   value: string;
 }
 
-function formatPrice(price: number | null | undefined): string {
+type Price = number | null | undefined;
+
+function formatPrice(price: Price): string {
   return typeof price === 'number'
     ? price.toLocaleString('pl-PL', { style: 'currency', currency: 'PLN' })
     : '';
+}
+
+/** Jedna cena, a przy kilku platformach cena każdej z nich i suma. */
+function getPriceDetails(game: Game, maskPrice: (price: Price) => Price): GameDetail[] {
+  const platforms = game.platforms ?? [];
+  const total = formatPrice(maskPrice(game.purchasePrice));
+  if (platforms.length < 2) {
+    return [{ label: 'Cena zakupu', value: total }];
+  }
+  const prices = platforms
+    .map((platform) => ({
+      label: `Cena zakupu (${platform})`,
+      value: formatPrice(maskPrice(game.platformPrices?.[platform])),
+    }))
+    .filter((price) => price.value !== '');
+  return prices.length > 1 ? [...prices, { label: 'Cena łącznie', value: total }] : prices;
 }
 
 function describeBorrower(game: Game): string {
@@ -23,9 +41,12 @@ function describeBorrower(game: Game): string {
 /**
  * Wypełnione dane gry do podglądu. Pomija wartości, które formularz ukrywa jako nieaktualne,
  * np. sklep cyfrowy gry pudełkowej.
- * @param price cena po ewentualnym ukryciu przez PricePrivacyService
+ * @param maskPrice ukrywa kwotę, gdy ceny nie są odsłonięte (PricePrivacyService)
  */
-export function getGameDetails(game: Game, price: number | null | undefined): GameDetail[] {
+export function getGameDetails(
+  game: Game,
+  maskPrice: (price: Price) => Price,
+): GameDetail[] {
   const isSubscription = game.version === 'subscription';
   const hasStore = isSubscription || game.version === 'digital';
 
@@ -38,10 +59,7 @@ export function getGameDetails(game: Game, price: number | null | undefined): Ga
       label: game.isBorrowedFrom ? 'Data pożyczenia' : 'Data zakupu',
       value: formatDisplayDate(game.purchaseDate),
     },
-    {
-      label: 'Cena zakupu',
-      value: isSubscription || game.isBorrowedFrom ? '' : formatPrice(price),
-    },
+    ...(isSubscription || game.isBorrowedFrom ? [] : getPriceDetails(game, maskPrice)),
     { label: 'Data ukończenia', value: formatDisplayDate(game.completionDate) },
     {
       label: 'Mój czas przejścia',

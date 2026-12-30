@@ -380,6 +380,14 @@
                     "default": null,
                     "min": 0,
                     "max": 1000000
+                },
+                {
+                    "key": "platformPrices",
+                    "type": "text",
+                    "required": false,
+                    "array": false,
+                    "default": null,
+                    "encrypt": false
                 }
             ],
             "indexes": [

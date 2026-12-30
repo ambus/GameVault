@@ -6,6 +6,7 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { MessageService } from 'primeng/api';
 import { Observable, of } from 'rxjs';
 import { AuthService } from '../../../core/auth/auth.service';
+import { PricePrivacyService } from '../../../core/privacy/price-privacy.service';
 import { GameInfoStore } from '../../game-info/game-info.store';
 import { WishlistStore } from '../../wishlist/wishlist.store';
 import { GameFormComponent } from '../game-form/game-form.component';
@@ -23,6 +24,7 @@ const GAMES: Game[] = [
     status: 'completed',
     rating: 9,
     purchasePrice: 120,
+    platformPrices: { PC: 90, 'Nintendo Switch': 30 },
   },
   { id: 'd1', name: 'Krew i wino', type: 'dlc', parentGameId: 'g1', platforms: ['PC'] },
 ];
@@ -86,7 +88,7 @@ describe('Podgląd gry', () => {
     await harness.navigateByUrl('/games/g1', GameDetailsComponent);
 
     expect(page().textContent).toMatch(/0,00\szł/);
-    expect(page().textContent).not.toContain('120');
+    expect(page().textContent).not.toMatch(/120|90/);
   });
 
   it('przechodzi do DLC, a z niego do gry głównej', async () => {
@@ -112,16 +114,56 @@ describe('Podgląd gry', () => {
 
     expect(router.url).toBe('/games/g1');
     expect(text('.platform')).toEqual(['PC', 'Nintendo Switch 2']);
-    // Cena była ukryta w formularzu, więc zapisuje się prawdziwa, a nie 0 zł
+    // Cena PC była ukryta w formularzu, więc zostaje prawdziwa, a nie 0 zł; cena odznaczonej znika
     expect(update).toHaveBeenCalledWith(
       'g1',
-      expect.objectContaining({ platforms: ['PC', 'Nintendo Switch 2'], purchasePrice: 120 }),
+      expect.objectContaining({
+        platforms: ['PC', 'Nintendo Switch 2'],
+        platformPrices: { PC: 90 },
+        purchasePrice: 90,
+      }),
     );
 
     // Jedno cofnięcie prowadzi na listę, bez powrotu do zamkniętego formularza
     TestBed.inject(Location).back();
     await settle();
     expect(router.url).toBe('/games');
+  });
+
+  it('przy ukrytych cenach zmienia tylko cenę wpisaną dla jednej platformy', async () => {
+    const form = await harness.navigateByUrl('/games/g1/edit', GameFormComponent);
+    const labels = text('.field-label').filter((label) => label.startsWith('Cena'));
+    const control = form.dynamicForm()!.form.get('purchasePrice_Nintendo-Switch')!;
+    expect(labels).toEqual(['Cena zakupu (PC)', 'Cena zakupu (Nintendo Switch)']);
+    expect(control.value).toBe(0);
+
+    control.setValue(45.5);
+    control.markAsDirty();
+    form.onSave();
+    await settle();
+
+    const [, saved] = update.mock.calls[0];
+    expect(saved.platformPrices).toEqual({ PC: 90, 'Nintendo Switch': 45.5 });
+    expect(saved.purchasePrice).toBe(135.5);
+    expect(Object.keys(saved).filter((key) => key.startsWith('purchasePrice_'))).toEqual([]);
+  });
+
+  it('pokazuje ceny w formularzu po odsłonięciu i czyści je dla abonamentu', async () => {
+    const form = await harness.navigateByUrl('/games/g1/edit', GameFormComponent);
+    TestBed.inject(PricePrivacyService).toggle();
+    harness.detectChanges();
+    const controls = form.dynamicForm()!.form;
+    expect(controls.get('purchasePrice_PC')!.value).toBe(90);
+
+    controls.get('version')!.setValue('subscription');
+    controls.get('version')!.markAsDirty();
+    form.onSave();
+    await settle();
+
+    expect(update).toHaveBeenCalledWith(
+      'g1',
+      expect.objectContaining({ platformPrices: null, purchasePrice: null }),
+    );
   });
 
   it('po anulowaniu edycji preorderu nadal wraca na listę życzeń', async () => {

@@ -137,6 +137,26 @@ describe('DynamicFormComponent', () => {
     });
   });
 
+  it.each(['89.50', '89,50'])('powinien przyjąć cenę z groszami wpisaną jako %s', (text) => {
+    // Arrange
+    setup({ type: 'game' });
+    const input = (fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>(
+      '[data-field="purchasePrice"] input',
+    )!;
+
+    // Act
+    for (const key of text) {
+      input.setSelectionRange(input.value.length, input.value.length);
+      const keyCode = key.charCodeAt(0);
+      input.dispatchEvent(
+        new KeyboardEvent('keypress', { key, keyCode, bubbles: true, cancelable: true }),
+      );
+    }
+
+    // Assert
+    expect(valueOf('purchasePrice')).toBe(89.5);
+  });
+
   describe('zapis', () => {
     it('powinien wyczyścić pola, które ukrył użytkownik', () => {
       setup();

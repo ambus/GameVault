@@ -7,7 +7,7 @@ import { CoversService } from '../../core/appwrite/covers.service';
 import { readCache, writeCache } from '../../core/appwrite/local-cache';
 import { DATABASE_ID } from '../../core/appwrite/rows';
 import { Game } from './games.types';
-import { withPlatforms } from './games.utils';
+import { fromGameRow, toGameRow } from './games.utils';
 
 const GAME_COLUMNS = [
   'name',
@@ -32,6 +32,7 @@ const GAME_COLUMNS = [
   'isBorrowedFrom',
   'borrowedFrom',
   'purchasePrice',
+  'platformPrices',
 ] as const;
 
 const CACHE_KEY = 'games';
@@ -63,17 +64,16 @@ export class GamesService {
       const cached = readCache<Game[]>(CACHE_KEY);
       if (cached) {
         hasData = true;
-        subscriber.next(cached.map(withPlatforms));
+        subscriber.next(cached.map(fromGameRow));
       }
 
       const refresh = async (): Promise<void> => {
         try {
           const rows = await this.table.listAll([Query.orderAsc('name')]);
           if (!active) return;
-          const games = rows.map(withPlatforms);
-          writeCache(CACHE_KEY, games);
+          writeCache(CACHE_KEY, rows);
           hasData = true;
-          subscriber.next(games);
+          subscriber.next(rows.map(fromGameRow));
         } catch (error) {
           if (!active) return;
           if (hasData) {
@@ -114,11 +114,11 @@ export class GamesService {
   }
 
   create(game: Omit<Game, 'id'>): Observable<string> {
-    return defer(() => this.table.create(game)).pipe(tap(() => this.localWrites.next()));
+    return defer(() => this.table.create(toGameRow(game))).pipe(tap(() => this.localWrites.next()));
   }
 
   update(id: string, game: Partial<Omit<Game, 'id'>>): Observable<void> {
-    return defer(() => this.table.update(id, game)).pipe(tap(() => this.localWrites.next()));
+    return defer(() => this.table.update(id, toGameRow(game))).pipe(tap(() => this.localWrites.next()));
   }
 
   delete(id: string): Observable<void> {

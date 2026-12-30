@@ -40,6 +40,9 @@ import {
 import { DraftNoticeComponent } from '../draft-notice/draft-notice.component';
 import { DynamicFieldCondition, DynamicFieldConfig } from './dynamic-form.types';
 
+/** Znak dziesiętny przeglądarki: tylko jego przyjmuje pole liczbowe PrimeNG */
+const DECIMAL_SIGN = (1.1).toLocaleString().charAt(1);
+
 function getConditions(field: DynamicFieldConfig): DynamicFieldCondition[] {
   if (!field.showWhen) {
     return [];
@@ -141,6 +144,8 @@ export class DynamicFormComponent {
             value === '' ||
             (Array.isArray(value) && value.length === 0)
           );
+        case 'CONTAINS':
+          return Array.isArray(value) && value.includes(targetValue);
         default:
           return false;
       }
@@ -496,6 +501,16 @@ export class DynamicFormComponent {
       placeholder.style.cssText =
         'display: flex; align-items: center; justify-content: center; height: 100%; color: rgba(255, 255, 255, 0.5); font-size: 0.875rem;';
       parent.appendChild(placeholder);
+    }
+  }
+
+  /**
+   * Kropka i przecinek znaczą to samo. PrimeNG pomija znak inny niż w ustawieniach przeglądarki,
+   * więc z „89.50” robiło się 8950; klawisz dziesiętny z klawiatury numerycznej przyjmuje zawsze.
+   */
+  onNumberKeypress(event: KeyboardEvent): void {
+    if ((event.key === '.' || event.key === ',') && event.key !== DECIMAL_SIGN) {
+      event.target?.dispatchEvent(new KeyboardEvent('keypress', { code: 'NumpadDecimal' }));
     }
   }
 
