@@ -100,3 +100,9 @@
 }
 
 
+
+
+/* Na telefonie wszystkie wybrane opcje są widoczne, zamiast ucinać się na krawędzi pola */
+:host ::ng-deep .p-multiselect-label {
+  flex-wrap: wrap;
+}

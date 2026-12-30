@@ -99,7 +99,7 @@ export class RankingComponent {
 
   readonly platformOptions = computed<Option<string | null>[]>(() => [
     { label: 'Wszystkie platformy', value: null },
-    ...getUniqueValues(this.games(), 'platform').map((value) => ({ label: value, value })),
+    ...getUniqueValues(this.games(), 'platforms').map((value) => ({ label: value, value })),
   ]);
 
   readonly genreOptions = computed<Option<string | null>[]>(() => [

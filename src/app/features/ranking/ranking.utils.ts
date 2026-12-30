@@ -72,15 +72,9 @@ export function getDefaultYear(games: Game[], dateField: RankingDateField): numb
 /**
  * Zwraca unikalne, posortowane alfabetycznie wartości tekstowego pola gry.
  */
-export function getUniqueValues(games: Game[], field: 'platform' | 'genre'): string[] {
-  const values = new Set<string>();
-  games.forEach((game) => {
-    const value = String(game[field] ?? '').trim();
-    if (value) {
-      values.add(value);
-    }
-  });
-  return Array.from(values).sort((a, b) => a.localeCompare(b, 'pl'));
+export function getUniqueValues(games: Game[], field: 'platforms' | 'genre'): string[] {
+  const values = games.flatMap((game) => game[field] ?? []).map((value) => value.trim());
+  return Array.from(new Set(values.filter(Boolean))).sort((a, b) => a.localeCompare(b, 'pl'));
 }
 
 function startOfDay(date: Date): number {
@@ -125,7 +119,9 @@ function matchesText(value: unknown, expected: string | null): boolean {
 export function buildRanking(games: Game[], filters: RankingFilters): RankingResult {
   const matching = games.filter(
     (game) =>
-      matchesText(game['platform'], filters.platform) && matchesText(game['genre'], filters.genre),
+      (!filters.platform ||
+        (game.platforms ?? []).some((platform) => matchesText(platform, filters.platform))) &&
+      matchesText(game['genre'], filters.genre),
   );
   const inScope = matching.filter((game) => matchesPeriod(game, filters));
   const undated =

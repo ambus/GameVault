@@ -1,9 +1,11 @@
 import { Validators } from '@angular/forms';
 import { DynamicFieldConfig } from '../../shared/dynamic-form/dynamic-form.types';
 import { GENRE_OPTIONS } from './genres';
+import { PLATFORM_OPTIONS } from './platforms';
 
 export const GAME_TYPE_FIELD_NAME = 'type';
 export const PARENT_GAME_FIELD_NAME = 'parentGameId';
+export const PLATFORMS_FIELD_NAME = 'platforms';
 
 export const GAME_FORM_FIELDS: DynamicFieldConfig[] = [
   {
@@ -45,22 +47,18 @@ export const GAME_FORM_FIELDS: DynamicFieldConfig[] = [
     validators: [Validators.required],
   },
   {
-    name: 'platform',
-    type: 'select',
-    label: 'Platforma',
-    options: [
-      { label: 'PC', value: 'PC' },
-      { label: 'Mac', value: 'Mac' },
-      { label: 'Nintendo Switch', value: 'Nintendo Switch' },
-      { label: 'Nintendo Switch 2', value: 'Nintendo Switch 2' },
-    ],
+    name: PLATFORMS_FIELD_NAME,
+    type: 'multiselect',
+    label: 'Platformy',
+    placeholder: 'Wybierz jedną lub kilka',
+    options: PLATFORM_OPTIONS,
     validators: [Validators.required],
   },
   {
-    // Gra ma jedną platformę, więc to data wydania właśnie na niej (np. portu, a nie oryginału)
+    // Data wydania na mojej platformie (np. portu, a nie oryginału); przy kilku platformach nadal jedna
     name: 'releaseDate',
     type: 'date',
-    label: 'Data premiery na tej platformie',
+    label: 'Data premiery na mojej platformie',
   },
   {
     name: 'coverImage',

@@ -13,7 +13,7 @@ describe('GamesStore', () => {
       id: '1',
       name: 'Test',
       genre: 'RPG',
-      platform: 'PC',
+      platforms: ['PC'],
       purchaseDate: '2020-01-01',
       rating: 8
     }
@@ -148,7 +148,7 @@ describe('GamesStore — DLC', () => {
   const remove = vi.fn(() => of(undefined));
 
   const games: Game[] = [
-    { id: 'base', name: 'Wiedźmin 3', platform: 'PC' },
+    { id: 'base', name: 'Wiedźmin 3', platforms: ['PC', 'Nintendo Switch'] },
     { id: 'dlc-b', name: 'Krew i wino', type: 'dlc', parentGameId: 'base' },
     { id: 'dlc-a', name: 'Serca z kamienia', type: 'dlc', parentGameId: 'base' },
     { id: 'other', name: 'Hades', type: 'game' },
@@ -194,7 +194,7 @@ describe('GamesStore — DLC', () => {
     // Assert
     expect(options).toEqual([
       { label: 'Hades', value: 'other' },
-      { label: 'Wiedźmin 3 (PC)', value: 'base' },
+      { label: 'Wiedźmin 3 (PC, Nintendo Switch)', value: 'base' },
     ]);
   });
 
@@ -205,6 +205,34 @@ describe('GamesStore — DLC', () => {
 
     store.setFilters({ type: 'game' });
     expect(store.filteredGames().map((g) => g.id).sort()).toEqual(['base', 'other']);
+  });
+
+  it('powinien znajdować grę po każdej z jej platform', () => {
+    // Act & Assert
+    store.setFilters({ platform: 'PC' });
+    expect(store.filteredGames().map((g) => g.id)).toEqual(['base']);
+
+    store.setFilters({ platform: 'Nintendo Switch' });
+    expect(store.filteredGames().map((g) => g.id)).toEqual(['base']);
+
+    store.setFilters({ platform: 'Mac' });
+    expect(store.filteredGames()).toEqual([]);
+  });
+
+  it('powinien pokazać zmianę od razu, a po nieudanym zapisie wrócić do poprzednich danych', async () => {
+    // Arrange
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const platforms = (): string[] | undefined => store.gamesById().get('base')?.platforms;
+
+    // Act & Assert
+    const saving = store.upsert({ id: 'base', name: 'Wiedźmin 3', platforms: ['Mac'] });
+    expect(platforms()).toEqual(['Mac']);
+    expect(await saving).toBe(true);
+    expect(platforms()).toEqual(['Mac']);
+
+    update.mockReturnValueOnce(throwError(() => new Error('offline')));
+    expect(await store.upsert({ id: 'base', name: 'Wiedźmin 3', platforms: ['PC'] })).toBe(false);
+    expect(platforms()).toEqual(['Mac']);
   });
 
   it('powinien znajdować DLC po nazwie gry głównej', () => {

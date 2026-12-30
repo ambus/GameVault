@@ -19,11 +19,11 @@ const baseFilters: RankingFilters = {
 };
 
 const games: Game[] = [
-  { id: '1', name: 'Alpha', rating: 9, completionDate: '2025-03-10', platform: 'PS5', genre: 'RPG' },
-  { id: '2', name: 'Beta', rating: 7, completionDate: '2025-12-31', platform: 'PC', genre: 'FPS' },
-  { id: '3', name: 'Gamma', rating: 9, completionDate: '2024-06-01', platform: 'PS5', playtime: 80 },
-  { id: '4', name: 'Delta', completionDate: '2025-05-05', platform: 'PC' },
-  { id: '5', name: 'Epsilon', rating: 10, purchaseDate: '2025-01-15', platform: 'Switch' },
+  { id: '1', name: 'Alpha', rating: 9, completionDate: '2025-03-10', platforms: ['PS5', 'PC'], genre: 'RPG' },
+  { id: '2', name: 'Beta', rating: 7, completionDate: '2025-12-31', platforms: ['PC'], genre: 'FPS' },
+  { id: '3', name: 'Gamma', rating: 9, completionDate: '2024-06-01', platforms: ['PS5'], playtime: 80 },
+  { id: '4', name: 'Delta', completionDate: '2025-05-05', platforms: ['PC'] },
+  { id: '5', name: 'Epsilon', rating: 10, purchaseDate: '2025-01-15', platforms: ['Switch'] },
 ];
 
 describe('ranking.utils', () => {
@@ -82,6 +82,14 @@ describe('ranking.utils', () => {
 
       // Assert
       expect(result.ranked.map((entry) => entry.game.id)).toEqual(['1']);
+    });
+
+    it('uwzględnia grę z kilku platform w rankingu każdej z nich', () => {
+      const idsFor = (platform: string): string[] =>
+        buildRanking(games, { ...baseFilters, platform }).ranked.map((entry) => entry.game.id);
+
+      expect(idsFor('PS5')).toEqual(['3', '1']);
+      expect(idsFor('PC')).toEqual(['1', '2']);
     });
 
     it('formatuje datę wybranego pola jako etykietę', () => {
@@ -163,6 +171,6 @@ describe('ranking.utils', () => {
   });
 
   it('getUniqueValues zwraca posortowane unikalne wartości', () => {
-    expect(getUniqueValues(games, 'platform')).toEqual(['PC', 'PS5', 'Switch']);
+    expect(getUniqueValues(games, 'platforms')).toEqual(['PC', 'PS5', 'Switch']);
   });
 });

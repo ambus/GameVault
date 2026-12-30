@@ -7,10 +7,10 @@ const SWITCH_2 = 508;
 function match(
   title: string,
   candidates: GameCandidate[],
-  platform?: string,
+  platforms?: string[],
   isDlc = false,
 ): string | null {
-  return rankCandidates({ title, platform, isDlc }, candidates)[0]?.name ?? null;
+  return rankCandidates({ title, platforms, isDlc }, candidates)[0]?.name ?? null;
 }
 
 describe('game-match', () => {
@@ -76,7 +76,17 @@ describe('game-match', () => {
       { id: 2, name: 'Portal', platforms: [6, SWITCH], rating_count: 2 },
       { id: 3, name: 'Portal', platforms: [SWITCH], rating_count: 3000 },
     ];
-    expect(rankCandidates({ title: 'Portal', platform: 'Nintendo Switch' }, games)[0].id).toBe(3);
+    expect(rankCandidates({ title: 'Portal', platforms: ['Nintendo Switch'] }, games)[0].id).toBe(3);
+  });
+
+  it('dla gry na kilku platformach wystarczy zgodność z jedną z nich', () => {
+    const games = [
+      { id: 1, name: 'Portal', platforms: [48], rating_count: 50 },
+      { id: 2, name: 'Portal', platforms: [SWITCH_2], rating_count: 2 },
+    ];
+    const platforms = ['PC', 'Nintendo Switch 2'];
+    expect(rankCandidates({ title: 'Portal', platforms }, games)[0].id).toBe(2);
+    expect(rankCandidates({ title: 'Portal', platforms: ['nieznana'] }, games)[0].id).toBe(1);
   });
 
   it('dla DLC woli dodatek niż grę o tym samym tytule', () => {

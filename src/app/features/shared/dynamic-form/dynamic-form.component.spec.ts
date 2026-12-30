@@ -8,7 +8,7 @@ const SAVED_GAME: Record<string, unknown> = {
   type: 'game',
   name: 'Zelda',
   genre: 'RPG',
-  platform: 'PC',
+  platforms: ['PC'],
   version: 'digital',
   digitalStore: 'steam',
   purchasePrice: 100,
@@ -164,7 +164,7 @@ describe('DynamicFormComponent', () => {
     it('powinien pokazywać i zachować datę premiery niezależnie od statusu', () => {
       setup({ ...SAVED_GAME, status: 'preordered', releaseDate: '2027-03-01' });
       edit('status', 'ready_to_play');
-      expect(visibleLabels()).toContain('Data premiery na tej platformie');
+      expect(visibleLabels()).toContain('Data premiery na mojej platformie');
 
       fixture.componentInstance.submitForm();
 
@@ -179,8 +179,24 @@ describe('DynamicFormComponent', () => {
 
       const errors = (fixture.nativeElement as HTMLElement).querySelectorAll('.p-error');
       expect(submitted).toEqual([]);
-      expect(errors.length).toBe(3); // nazwa, gatunek, platforma
+      expect(errors.length).toBe(3); // nazwa, gatunek, platformy
       expect(Element.prototype.scrollIntoView).toHaveBeenCalled();
+    });
+
+    it('powinien pokazać nazwy wszystkich wybranych platform i zapisać je jako listę', () => {
+      setup({ ...SAVED_GAME, platforms: ['PC', 'Mac', 'Nintendo Switch'] });
+
+      const chips = (fixture.nativeElement as HTMLElement).querySelectorAll('.p-chip-label');
+      expect([...chips].map((chip) => chip.textContent?.trim())).toEqual([
+        'PC',
+        'Mac',
+        'Nintendo Switch',
+      ]);
+
+      edit('platforms', ['PC', 'Nintendo Switch 2']);
+      fixture.componentInstance.submitForm();
+
+      expect(submitted[0]['platforms']).toEqual(['PC', 'Nintendo Switch 2']);
     });
 
     it('nie powinien blokować zapisu z powodu błędu w ukrytym polu', () => {

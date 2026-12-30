@@ -7,7 +7,8 @@ function toWishlistItem(game: Game): WishlistItem {
   return {
     id: game.id,
     name: game.name ?? '',
-    platform: game.platform ?? '',
+    platform: game.platforms?.[0] ?? '',
+    platforms: game.platforms,
     distributionForm: toDistributionForm(game.version),
     coverImage: resolveImageUrl(game.coverImage) || null,
     releaseDate: game.releaseDate,

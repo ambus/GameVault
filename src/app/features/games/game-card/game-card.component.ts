@@ -6,11 +6,13 @@ import { formatDisplayDate } from '../../../core/utils/date.utils';
 import { resolveImageUrl } from '../../../core/utils/image.utils';
 import { GameInfoSummaryComponent } from '../../game-info/game-info-summary.component';
 import { GameInfo } from '../../game-info/game-info.types';
+import { PlatformIconComponent } from '../../shared/platform-icon/platform-icon.component';
 import { Game, isDlc } from '../games.types';
+import { getStatusLabel, getVersionLabel, isCompleted } from '../games.utils';
 
 @Component({
   selector: 'app-game-card',
-  imports: [CardModule, SkeletonModule, Tooltip, GameInfoSummaryComponent],
+  imports: [CardModule, SkeletonModule, Tooltip, GameInfoSummaryComponent, PlatformIconComponent],
   templateUrl: './game-card.component.html',
   styleUrl: './game-card.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -34,8 +36,7 @@ export class GameCardComponent {
 
   readonly isCompleted = computed(() => {
     const game = this.game();
-    if (!game) return false;
-    return game.status === 'completed' || (!game.status && Boolean(game.completionDate));
+    return game !== null && isCompleted(game);
   });
 
   readonly cardClasses = computed(() => {
@@ -58,54 +59,14 @@ export class GameCardComponent {
     return classes.join(' ');
   });
 
+  readonly getStatusLabel = getStatusLabel;
+  readonly getVersionLabel = getVersionLabel;
+
   onCardClick(): void {
     const game = this.game();
     if (game) {
       this.cardClick.emit(game);
     }
-  }
-
-  getPlatformIcon(platform: unknown): string | null {
-    if (!platform) {
-      return 'pi pi-desktop';
-    }
-
-    const platformStr = String(platform).toLowerCase().trim();
-
-    // Sprawdź czy to Nintendo Switch - zwróć null, żeby użyć SVG
-    if (platformStr === 'nintendo switch' || platformStr === 'ns') {
-      return null; // Zwróć null, żeby użyć SVG w template
-    }
-
-    if (platformStr === 'nintendo switch 2' || platformStr === 'ns2') {
-      return null; // Zwróć null, żeby użyć SVG w template
-    }
-
-    const iconMap: Record<string, string> = {
-      pc: 'pi pi-desktop',
-      mac: 'pi pi-apple',
-      playstation: 'pi pi-play',
-      xbox: 'pi pi-microsoft',
-      mobile: 'pi pi-mobile',
-    };
-
-    return iconMap[platformStr] || 'pi pi-desktop';
-  }
-
-  isNintendoSwitch(platform: unknown): boolean {
-    if (!platform) {
-      return false;
-    }
-    const platformStr = String(platform).toLowerCase().trim();
-    return platformStr === 'nintendo switch' || platformStr === 'ns';
-  }
-
-  isNintendoSwitch2(platform: unknown): boolean {
-    if (!platform) {
-      return false;
-    }
-    const platformStr = String(platform).toLowerCase().trim();
-    return platformStr === 'nintendo switch 2' || platformStr === 'ns2';
   }
 
   getVersionIcon(version: unknown): string {
@@ -117,35 +78,6 @@ export class GameCardComponent {
       digital: 'pi pi-cloud',
     };
     return iconMap[versionStr] || 'pi pi-circle';
-  }
-
-  getPlatformLabel(platform: unknown): string {
-    return String(platform || 'Nieznana platforma');
-  }
-
-  getVersionLabel(version: unknown): string {
-    const versionStr = String(version || '');
-    const labelMap: Record<string, string> = {
-      box_disc: 'Pudełko płyta',
-      box_cartridge: 'Pudełko kartridź',
-      box_code: 'Pudełko - kod',
-      digital: 'Cyfrowa',
-    };
-    return labelMap[versionStr] || versionStr;
-  }
-
-  getStatusLabel(status: unknown): string {
-    const statusStr = String(status || '');
-    const labelMap: Record<string, string> = {
-      wishlist: 'Lista życzeń',
-      preordered: 'Zamówiony Preorder',
-      ready_to_play: 'Gotowa do grania',
-      in_progress: 'W trakcie',
-      completed: 'Ukończona',
-      on_hold: 'Wstrzymana',
-      not_completed: 'Nie ukończona',
-    };
-    return labelMap[statusStr] || statusStr;
   }
 
   formatDate(date: unknown): string {

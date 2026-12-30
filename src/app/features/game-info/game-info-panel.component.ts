@@ -8,7 +8,7 @@ import { GameInfoStore } from './game-info.store';
 import { GameCandidate } from './game-info.types';
 import { describeCandidate, getPlaytimes, getScores } from './game-info.utils';
 
-/** Szczegóły z IGDB w formularzu edycji, z możliwością wskazania właściwej gry. */
+/** Szczegóły z IGDB w podglądzie gry i formularzu listy życzeń, z możliwością wskazania właściwej gry. */
 @Component({
   selector: 'app-game-info-panel',
   imports: [FormsModule, ButtonModule, CardModule, DialogModule, InputTextModule],

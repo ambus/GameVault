@@ -20,6 +20,7 @@ import { CheckboxModule } from 'primeng/checkbox';
 import { DatePickerModule } from 'primeng/datepicker';
 import { InputNumberModule } from 'primeng/inputnumber';
 import { InputTextModule } from 'primeng/inputtext';
+import { MultiSelectModule } from 'primeng/multiselect';
 import { RatingModule } from 'primeng/rating';
 import { SelectModule } from 'primeng/select';
 import { TextareaModule } from 'primeng/textarea';
@@ -60,6 +61,7 @@ function getConditions(field: DynamicFieldConfig): DynamicFieldCondition[] {
     InputNumberModule,
     DatePickerModule,
     SelectModule,
+    MultiSelectModule,
     CardModule,
     AutoCompleteModule,
     RatingModule,
@@ -214,6 +216,8 @@ export class DynamicFormComponent {
     switch (field.type) {
       case 'checkbox':
         return value ?? false;
+      case 'multiselect':
+        return value ?? [];
       case 'tags':
         return typeof value === 'string'
           ? value

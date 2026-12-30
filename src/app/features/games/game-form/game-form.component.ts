@@ -11,33 +11,26 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
-import { CardModule } from 'primeng/card';
 import { DialogModule } from 'primeng/dialog';
 import { InputTextModule } from 'primeng/inputtext';
-import { TagModule } from 'primeng/tag';
 import { RETURN_TO_LIST } from '../../../core/layout/router-scroll.directive';
 import { PricePrivacyService } from '../../../core/privacy/price-privacy.service';
-import { formatDisplayDate } from '../../../core/utils/date.utils';
-import { resolveImageUrl } from '../../../core/utils/image.utils';
-import { GameInfoPanelComponent } from '../../game-info/game-info-panel.component';
 import { GameInfoStore } from '../../game-info/game-info.store';
 import { DynamicFormComponent } from '../../shared/dynamic-form/dynamic-form.component';
 import { DynamicFieldConfig } from '../../shared/dynamic-form/dynamic-form.types';
 import { GamesStore } from '../games.store';
 import { Game, isDlc } from '../games.types';
-import { GAME_FORM_FIELDS, PARENT_GAME_FIELD_NAME } from '../schema/games-form.schema';
+import {
+  GAME_FORM_FIELDS,
+  PARENT_GAME_FIELD_NAME,
+  PLATFORMS_FIELD_NAME,
+} from '../schema/games-form.schema';
+import { getPlatformOptions, sortPlatforms } from '../schema/platforms';
 import { WishlistStore } from '../../wishlist/wishlist.store';
 
-const STATUS_LABELS = new Map(
-  (GAME_FORM_FIELDS.find((field) => field.name === 'status')?.options ?? []).map((option) => [
-    String(option.value),
-    option.label,
-  ]),
-);
-
-/** Dane przekazane przy przejściu do formularza (z listy życzeń albo z gry głównej) */
+/** Dane przekazane przy przejściu do formularza (z listy życzeń albo z podglądu gry) */
 interface GameFormNavigationState {
   gameData?: Record<string, unknown>;
   fromWishlistId?: string;
@@ -49,14 +42,10 @@ interface GameFormNavigationState {
   selector: 'app-game-form',
   imports: [
     DynamicFormComponent,
-    GameInfoPanelComponent,
     ButtonModule,
-    CardModule,
     DialogModule,
     InputTextModule,
-    TagModule,
-    ReactiveFormsModule,
-    RouterLink
+    ReactiveFormsModule
   ],
   templateUrl: './game-form.component.html',
   styleUrl: './game-form.component.css',
@@ -68,20 +57,27 @@ export class GameFormComponent {
   private readonly gameInfoStore = inject(GameInfoStore);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly location = inject(Location);
   private readonly fb = inject(FormBuilder);
   private readonly pricePrivacy = inject(PricePrivacyService);
 
   readonly editingId = signal<string | null>(null);
 
-  /** Pola formularza z listą gier głównych do wyboru (bez edytowanej gry) */
+  /** Pola formularza z listą gier głównych (bez edytowanej gry) i platformami spoza stałej listy */
   readonly fields = computed<DynamicFieldConfig[]>(() => {
     const editingId = this.editingId();
     const parentOptions = this.store
       .parentGameOptions()
       .filter((option) => option.value !== editingId);
-    return GAME_FORM_FIELDS.map((field) =>
-      field.name === PARENT_GAME_FIELD_NAME ? { ...field, options: parentOptions } : field
-    );
+    const platforms = this.initialValue()[PLATFORMS_FIELD_NAME] as string[] | null | undefined;
+    const optionsByField = new Map([
+      [PARENT_GAME_FIELD_NAME, parentOptions],
+      [PLATFORMS_FIELD_NAME, getPlatformOptions(platforms ?? [])],
+    ]);
+    return GAME_FORM_FIELDS.map((field) => ({
+      ...field,
+      options: optionsByField.get(field.name) ?? field.options,
+    }));
   });
   readonly dynamicForm = viewChild(DynamicFormComponent);
   readonly showDeleteDialog = signal(false);
@@ -89,10 +85,10 @@ export class GameFormComponent {
 
   readonly prefilledData = signal<Record<string, unknown> | null>(null);
   readonly wishlistIdToRemove = signal<string | null>(null);
-  /** Gra, na którą wracamy po zapisie/anulowaniu (np. po dodaniu DLC z poziomu gry głównej) */
+  /** Podgląd gry, z którego otwarto formularz (edycja albo nowe DLC) i na który wracamy */
   readonly returnToGameId = signal<string | null>(null);
 
-  /** Preorder otwarty z listy życzeń: po zamknięciu wracamy na nią, a nie do gier */
+  /** Preorder otwarty z listy życzeń: po usunięciu wracamy na nią, a nie do gier */
   private readonly returnToWishlist = signal(false);
 
   /** Nowe DLC i gra z listy życzeń mają szkice osobne od zwykłej nowej gry */
@@ -103,7 +99,7 @@ export class GameFormComponent {
     return sourceId ? `game_new_${sourceId}` : 'game_new';
   });
 
-  readonly initialValue = computed(() => {
+  readonly initialValue = computed<Record<string, unknown>>(() => {
     const id = this.editingId();
     if (id) {
       const game = this.store.selectedGame();
@@ -143,7 +139,7 @@ export class GameFormComponent {
 
   constructor() {
     // Z historii przeglądarki, bo po przeładowaniu strony formularz powstaje już po nawigacji routera
-    const state = inject(Location).getState() as GameFormNavigationState | null;
+    const state = this.location.getState() as GameFormNavigationState | null;
     this.prefilledData.set(state?.gameData ?? null);
     this.wishlistIdToRemove.set(state?.fromWishlistId ?? null);
     this.returnToGameId.set(state?.returnToGameId ?? null);
@@ -153,8 +149,7 @@ export class GameFormComponent {
       confirmName: ['', [Validators.required]]
     });
 
-    // Subskrypcja zamiast snapshotu: przejście między grą główną a DLC (/games/:id → /games/:id)
-    // reużywa ten sam komponent
+    // Subskrypcja zamiast snapshotu: przejście między formularzami dwóch gier reużywa ten sam komponent
     this.route.paramMap.pipe(takeUntilDestroyed()).subscribe((params) => {
       const id = params.get('id');
       this.editingId.set(id);
@@ -201,6 +196,7 @@ export class GameFormComponent {
     if (!isDlc(game)) {
       game.parentGameId = null;
     }
+    game.platforms = sortPlatforms(game.platforms ?? []);
     const restoreDraft = this.dynamicForm()?.takeDraft();
     const wishlistId = this.wishlistIdToRemove();
     const isTitleNew = !id || game.name !== this.store.selectedGame()?.name;
@@ -217,56 +213,31 @@ export class GameFormComponent {
       }
     });
 
-    this.navigateBack();
+    this.closeForm();
   }
 
   onCancel(): void {
     this.dynamicForm()?.discardDraft();
-    this.navigateBack();
+    this.closeForm();
   }
 
-  private navigateBack(): void {
-    if (this.returnToWishlist()) {
-      this.router.navigate(['/wishlist'], { info: RETURN_TO_LIST });
+  private closeForm(): void {
+    if (this.returnToGameId()) {
+      // Podgląd to poprzedni wpis w historii; nowy wpis kazałby potem cofać się przez formularz
+      this.location.back();
       return;
     }
-    const returnToGameId = this.returnToGameId();
-    this.router.navigate(returnToGameId ? ['/games', returnToGameId] : ['/games']);
+    const id = this.editingId();
+    this.router.navigate(id ? ['/games', id] : ['/games'], { replaceUrl: id !== null });
   }
 
-  /** Otwiera formularz nowego DLC z podpiętą edytowaną grą i jej podstawowymi danymi */
-  onAddDlc(): void {
-    const parent = this.store.selectedGame();
-    if (!parent) return;
-    this.router.navigate(['/games/new'], {
-      state: {
-        gameData: {
-          type: 'dlc',
-          parentGameId: parent.id,
-          genre: parent.genre,
-          platform: parent.platform,
-          version: parent.version,
-          digitalStore: parent.digitalStore
-        },
-        returnToGameId: parent.id
-      }
-    });
-  }
-
-  getStatusLabel(status: unknown): string {
-    return STATUS_LABELS.get(String(status ?? '')) ?? String(status ?? '');
-  }
-
-  isCompleted(game: Game): boolean {
-    return game.status === 'completed' || (!game.status && Boolean(game.completionDate));
-  }
-
-  formatDate(date: unknown): string {
-    return formatDisplayDate(date);
-  }
-
-  getImageUrl(value: unknown): string {
-    return resolveImageUrl(value);
+  /** Po usunięciu nie ma podglądu, na który można wrócić: DLC prowadzi do gry głównej, gra na listę */
+  private leaveDeletedGame(parentId: string | undefined): void {
+    if (this.returnToWishlist()) {
+      this.router.navigate(['/wishlist'], { info: RETURN_TO_LIST, replaceUrl: true });
+      return;
+    }
+    this.router.navigate(parentId ? ['/games', parentId] : ['/games'], { replaceUrl: true });
   }
 
   onSave(): void {
@@ -302,13 +273,7 @@ export class GameFormComponent {
       this.store.remove(id);
       this.dynamicForm()?.discardDraft();
       this.closeDeleteDialog();
-      // Po usunięciu DLC wracamy do gry głównej, jeśli istnieje
-      const parentId = this.parentGame()?.id;
-      if (parentId && !this.returnToWishlist()) {
-        this.router.navigate(['/games', parentId]);
-      } else {
-        this.navigateBack();
-      }
+      this.leaveDeletedGame(this.parentGame()?.id);
     }
   }
 }

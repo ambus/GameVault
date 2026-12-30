@@ -94,6 +94,7 @@ Tak jak PRYL i Fundacja: strona `gamevault-web` jest podpięta do repozytorium G
 ### Dane
 
 - `games`, `wishlist` — okładka jako plik w buckecie `covers` (`coverFileId`) albo zewnętrzny adres (`coverUrl`). Aplikacja wyświetla miniatury 480 px (webp) generowane przez Appwrite.
+- `games.platforms` — wszystkie platformy, na których jest gra. Starsza kolumna `platform` zostaje dla gier niezapisywanych od wprowadzenia listy: aplikacja i funkcja czytają ją tylko wtedy, gdy lista jest pusta.
 - Daty (`purchaseDate` itd.) to tekst `YYYY-MM-DD`, nie typ datetime — datetime w Appwrite zapisuje czas w UTC i przesuwałby daty o dzień.
 - `watchedReleases` — `watchKey` z unikalnym indeksem; `physicalReleases` — wydania pudełkowe dodane ręcznie.
 - `wishlist.awaitingPort` — gra z zakładki „Czekam na port”: wydana np. na PC, czeka na wersję na Switcha; po przeniesieniu na listę życzeń dostaje `false`.
@@ -105,7 +106,7 @@ Tak jak PRYL i Fundacja: strona `gamevault-web` jest podpięta do repozytorium G
 - `sync-nintendo-releases` — co 6 godzin pobiera premiery Nintendo Europe do `releaseFeeds/nintendo`.
 - `sync-store-releases` — codziennie o 04:00 UTC (05:00 zimą, 06:00 latem) pobiera kalendarze Perfect Blue i Ultima do `releaseFeeds/stores`; przy błędzie sklepu zostają jego poprzednie pozycje.
 - `check-switch-ports` — codziennie o 05:00 UTC (06:00 zimą, 07:00 latem) szuka w wyszukiwarce Nintendo Europe gier z zakładki „Czekam na port” (także wydanych już na Switcha) i zapisuje wyniki w `releaseFeeds/ports`. Za port uznaje ten sam tytuł albo tytuł z dopiskiem wydania („Ultimate Edition”, „Director's Cut”), nie kontynuacje. Może ją wywołać też konto `owner`: aplikacja robi to po dodaniu gry i przyciskiem „Sprawdź teraz”. Testy dopasowania tytułów: `npm run test:functions`.
-- `sync-game-info` — codziennie o 03:00 UTC (04:00 zimą, 05:00 latem) pobiera z IGDB oceny recenzentów i graczy oraz czas przejścia gier z `games` i `wishlist` do `releaseFeeds/gameInfo`. Wymaga zmiennych projektu `IGDB_CLIENT_ID` i `IGDB_CLIENT_SECRET` (aplikacja typu „Confidential” z https://dev.twitch.tv/console). Dopasowuje tylko pewne tytuły; pozostałe wskazuje się w formularzu edycji gry („Wskaż grę”). Aplikacja wywołuje ją też po dodaniu gry i po zmianie nazwy.
+- `sync-game-info` — codziennie o 03:00 UTC (04:00 zimą, 05:00 latem) pobiera z IGDB oceny recenzentów i graczy oraz czas przejścia gier z `games` i `wishlist` do `releaseFeeds/gameInfo`. Wymaga zmiennych projektu `IGDB_CLIENT_ID` i `IGDB_CLIENT_SECRET` (aplikacja typu „Confidential” z https://dev.twitch.tv/console). Dopasowuje tylko pewne tytuły; pozostałe wskazuje się w podglądzie gry („Wskaż grę”). Aplikacja wywołuje ją też po dodaniu gry i po zmianie nazwy.
 
 Ręczne uruchomienie: `cd appwrite && npx appwrite functions create-execution --function-id sync-nintendo-releases --async`.
 

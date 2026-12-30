@@ -7,13 +7,14 @@ import { CoversService } from '../../core/appwrite/covers.service';
 import { readCache, writeCache } from '../../core/appwrite/local-cache';
 import { DATABASE_ID } from '../../core/appwrite/rows';
 import { Game } from './games.types';
+import { withPlatforms } from './games.utils';
 
 const GAME_COLUMNS = [
   'name',
   'type',
   'parentGameId',
   'genre',
-  'platform',
+  'platforms',
   'version',
   'digitalStore',
   'description',
@@ -62,13 +63,14 @@ export class GamesService {
       const cached = readCache<Game[]>(CACHE_KEY);
       if (cached) {
         hasData = true;
-        subscriber.next(cached);
+        subscriber.next(cached.map(withPlatforms));
       }
 
       const refresh = async (): Promise<void> => {
         try {
-          const games = await this.table.listAll([Query.orderAsc('name')]);
+          const rows = await this.table.listAll([Query.orderAsc('name')]);
           if (!active) return;
+          const games = rows.map(withPlatforms);
           writeCache(CACHE_KEY, games);
           hasData = true;
           subscriber.next(games);

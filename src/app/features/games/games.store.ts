@@ -74,7 +74,9 @@ export class GamesStore {
     this.games()
       .filter((game) => !isDlc(game))
       .map((game) => ({
-        label: game.platform ? `${game.name ?? ''} (${game.platform})` : String(game.name ?? ''),
+        label: game.platforms?.length
+          ? `${game.name ?? ''} (${game.platforms.join(', ')})`
+          : String(game.name ?? ''),
         value: game.id,
       }))
       .sort((a, b) => a.label.localeCompare(b.label)),
@@ -94,7 +96,6 @@ export class GamesStore {
         : '';
       const description = String(g['description'] ?? '').toLowerCase();
       const gameGenre = String(g['genre'] ?? '').toLowerCase();
-      const gamePlatform = String(g['platform'] ?? '');
       const gameRating = typeof g['rating'] === 'number' ? g['rating'] : null;
       const gameIsBorrowed = Boolean(g['isBorrowed']);
       const gameIsBorrowedFrom = Boolean(g['isBorrowedFrom']);
@@ -112,7 +113,9 @@ export class GamesStore {
         (parentName !== '' && parentName.includes(q));
       const matchesType = !type || (type === 'dlc') === isDlc(g);
       const matchesGenre = !genre || gameGenre === genre.toLowerCase();
-      const matchesPlatform = !platform || gamePlatform.toLowerCase() === platform.toLowerCase();
+      const matchesPlatform =
+        !platform ||
+        (g.platforms ?? []).some((owned) => owned.toLowerCase() === platform.toLowerCase());
       const matchesRating = rating === undefined || (gameRating !== null && gameRating >= rating);
       const matchesIsBorrowed = isBorrowed === undefined || gameIsBorrowed === isBorrowed;
       const matchesIsBorrowedFrom =
@@ -190,8 +193,8 @@ export class GamesStore {
           bValue = String(b['status'] ?? '').toLowerCase();
           break;
         case 'platform':
-          aValue = String(a['platform'] ?? '').toLowerCase();
-          bValue = String(b['platform'] ?? '').toLowerCase();
+          aValue = (a.platforms ?? []).join(', ').toLowerCase();
+          bValue = (b.platforms ?? []).join(', ').toLowerCase();
           break;
         default:
           aValue = String(a['name'] ?? '').toLowerCase();
@@ -292,14 +295,27 @@ export class GamesStore {
 
   /**
    * Zapisuje grę; `false`, gdy się nie udało (użytkownik widzi wtedy komunikat).
-   * Lista odświeża się sama po zapisie (GamesService.watchAll).
+   * Lista odświeża się sama po zapisie (GamesService.watchAll), ale zmiany istniejącej gry
+   * widać od razu, bo z formularza wraca się do jej podglądu.
    */
-  upsert(game: Game): Promise<boolean> {
+  async upsert(game: Game): Promise<boolean> {
     const { id, ...gameData } = game;
-    return this.runWrite(
+    const previous = this.gamesById().get(id);
+    if (previous) {
+      this.replaceGame({ ...previous, ...game });
+    }
+    const isSaved = await this.runWrite(
       id ? this.api.update(id, gameData) : this.api.create(gameData),
       getSaveFailedMessage(game.name),
     );
+    if (!isSaved && previous) {
+      this.replaceGame(previous);
+    }
+    return isSaved;
+  }
+
+  private replaceGame(game: Game): void {
+    this.games.update((games) => games.map((current) => (current.id === game.id ? game : current)));
   }
 
   /**

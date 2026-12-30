@@ -173,7 +173,7 @@
           </div>
           <div class="podium-info">
             <h2 class="podium-title">{{ entry.game.name }}</h2>
-            <span class="podium-meta">{{ entry.game.platform || '-' }}</span>
+            <span class="podium-meta">{{ entry.game.platforms?.join(', ') || '-' }}</span>
             <span class="rating-badge">{{ entry.rating }}/10</span>
           </div>
         </article>
@@ -239,7 +239,7 @@
                 <span class="font-medium">{{ entry.game.name }}</span>
               </div>
             </td>
-            <td>{{ entry.game.platform || '-' }}</td>
+            <td>{{ entry.game.platforms?.join(', ') || '-' }}</td>
             <td class="hide-mobile">{{ entry.genreLabel }}</td>
             <td class="hide-mobile">{{ entry.statusLabel }}</td>
             <td class="hide-mobile">{{ entry.dateLabel }}</td>

@@ -9,7 +9,7 @@ describe('GameVault - dodawanie i wyszukiwanie gier', () => {
     cy.get('p-dropdown[formcontrolname="genre"]').click();
     cy.contains('RPG').click();
 
-    cy.get('p-dropdown[formcontrolname="platform"]').click();
+    cy.get('p-multiselect[formcontrolname="platforms"]').click();
     cy.contains('PC').click();
 
     cy.get('button[type="submit"]').click();

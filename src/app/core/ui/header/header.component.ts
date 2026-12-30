@@ -39,9 +39,8 @@ export class HeaderComponent {
   );
 
   readonly isSearchDisabled = computed(() => {
-    const url = this.currentUrl();
-    // Wyłącz wyszukiwanie na stronach formularza (new lub :id)
-    return url?.includes('/games/new') || /\/games\/[^/]+$/.test(url || '');
+    // Wyszukiwarka zawęża listę, więc nie działa w podglądzie gry i w formularzach
+    return this.currentUrl().startsWith('/games/');
   });
 
   // Ukryty przełącznik: kliknięcie tytułu odsłania / ukrywa prawdziwe ceny

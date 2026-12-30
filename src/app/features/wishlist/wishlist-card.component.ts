@@ -7,6 +7,7 @@ import { TooltipModule } from 'primeng/tooltip';
 import { formatDisplayDate } from '../../core/utils/date.utils';
 import { GameInfoSummaryComponent } from '../game-info/game-info-summary.component';
 import { GameInfo } from '../game-info/game-info.types';
+import { PlatformIconComponent } from '../shared/platform-icon/platform-icon.component';
 import { PortStatus, WishlistItem } from './wishlist.types';
 import { formatCheckedAt } from './wishlist-ports.utils';
 
@@ -20,6 +21,7 @@ import { formatCheckedAt } from './wishlist-ports.utils';
     ButtonModule,
     TagModule,
     GameInfoSummaryComponent,
+    PlatformIconComponent,
   ],
   template: `
     <p-card
@@ -125,23 +127,13 @@ import { formatCheckedAt } from './wishlist-ports.utils';
           </div>
         } @else {
           <div class="game-icons">
-            <span class="icon-wrapper" [pTooltip]="item().platform" tooltipPosition="top">
-              @if (isNintendoSwitch(item().platform)) {
-                <img
-                  src="https://upload.wikimedia.org/wikipedia/commons/9/9f/Nintendo-switch-icon.png"
-                  alt="Nintendo Switch"
-                  class="nintendo-switch-icon"
-                />
-              } @else if (isNintendoSwitch2(item().platform)) {
-                <img
-                  src="https://upload.wikimedia.org/wikipedia/commons/c/c9/Nintendo_Switch_2_logo.svg"
-                  alt="Nintendo Switch 2"
-                  class="nintendo-switch-icon"
-                />
-              } @else {
-                <i [class]="getPlatformIcon(item().platform)"></i>
-              }
-            </span>
+            @for (platform of platforms(); track platform) {
+              <app-platform-icon
+                [platform]="platform"
+                [pTooltip]="platform"
+                tooltipPosition="top"
+              />
+            }
             @if (item().distributionForm) {
               <span
                 class="icon-wrapper"
@@ -260,12 +252,6 @@ import { formatCheckedAt } from './wishlist-ports.utils';
       .icon-wrapper i {
         font-size: 1.2rem;
       }
-      .nintendo-switch-icon {
-        width: 100%;
-        height: 100%;
-        display: block;
-        object-fit: contain;
-      }
       .game-cover {
         width: 100%;
         height: 200px;
@@ -374,6 +360,8 @@ export class WishlistCardComponent {
   moveToGames = output<WishlistItem>();
   moveToWishlist = output<WishlistItem>();
 
+  readonly platforms = computed(() => this.item().platforms ?? [this.item().platform]);
+
   readonly portHighlight = computed(() => {
     const status = this.portStatus();
     if (status?.kind !== 'found') {
@@ -405,38 +393,6 @@ export class WishlistCardComponent {
   onMoveToWishlist(event: Event): void {
     event.stopPropagation();
     this.moveToWishlist.emit(this.item());
-  }
-
-  isNintendoSwitch(platform: string): boolean {
-    const p = platform.toLowerCase();
-    return p === 'nintendo switch' || p === 'ns' || p === 'nintendo-switch';
-  }
-
-  isNintendoSwitch2(platform: string): boolean {
-    const p = platform.toLowerCase();
-    return p === 'nintendo switch 2' || p === 'ns2' || p === 'nintendo-switch-2';
-  }
-
-  getPlatformIcon(platform: string): string {
-    const p = platform.toLowerCase().trim();
-    switch (p) {
-      case 'pc':
-        return 'pi pi-desktop';
-      case 'mac':
-        return 'pi pi-apple';
-      case 'ps5':
-      case 'ps4':
-      case 'playstation':
-        return 'pi pi-playstation';
-      case 'xbox series':
-      case 'xbox-series':
-      case 'xbox one':
-      case 'xbox-one':
-      case 'xbox':
-        return 'pi pi-xbox';
-      default:
-        return 'pi pi-desktop';
-    }
   }
 
   getDistributionIcon(form: string | undefined): string {

@@ -13,7 +13,7 @@ import { ButtonModule } from 'primeng/button';
 import { SelectModule } from 'primeng/select';
 import { GamesStore } from '../games.store';
 import { GameType } from '../games.types';
-import { GAME_FORM_FIELDS } from '../schema/games-form.schema';
+import { GAME_FORM_FIELDS, PLATFORMS_FIELD_NAME } from '../schema/games-form.schema';
 import {
   ActiveFilterChip,
   buildActiveFilterChips,
@@ -99,7 +99,7 @@ export class GamesFiltersComponent {
 
   readonly genreOptions = addAllOption(getOptionsFromSchema('genre'), 'Wszystkie gatunki');
 
-  readonly platformOptions = addAllOption(getOptionsFromSchema('platform'), 'Wszystkie platformy');
+  readonly platformOptions = addAllOption(getOptionsFromSchema(PLATFORMS_FIELD_NAME), 'Wszystkie platformy');
 
   readonly statusOptions = addAllOption(getOptionsFromSchema('status'), 'Wszystkie statusy');
 

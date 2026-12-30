@@ -93,6 +93,24 @@
           @if (isFieldInvalid(field.name)) {
             <small class="p-error">{{ getFieldError(field.name) }}</small>
           }
+        } @else if (field.type === 'multiselect') {
+          <!-- Limit etykiet ponad liczbą opcji: zawsze widać wybrane nazwy, a nie ich liczbę -->
+          <p-multiselect
+            [inputId]="field.name"
+            [formControlName]="field.name"
+            [options]="field.options ?? []"
+            optionLabel="label"
+            optionValue="value"
+            display="chip"
+            [placeholder]="field.placeholder || 'Wybierz opcje'"
+            [showHeader]="false"
+            [maxSelectedLabels]="(field.options?.length ?? 0) + 1"
+            [invalid]="isFieldInvalid(field.name)"
+            styleClass="w-full"
+          ></p-multiselect>
+          @if (isFieldInvalid(field.name)) {
+            <small class="p-error">{{ getFieldError(field.name) }}</small>
+          }
         } @else if (field.type === 'rating') {
           <p-rating
             [id]="field.name"

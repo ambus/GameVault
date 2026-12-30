@@ -208,6 +208,15 @@
                     "encrypt": false
                 },
                 {
+                    "key": "platforms",
+                    "type": "varchar",
+                    "required": false,
+                    "array": true,
+                    "size": 64,
+                    "default": null,
+                    "encrypt": false
+                },
+                {
                     "key": "coverFileId",
                     "type": "varchar",
                     "required": false,

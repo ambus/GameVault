@@ -40,7 +40,7 @@ import { GamesStore } from '../../games/games.store';
               <tr>
                 <td>{{ game.purchaseDate | date: 'dd.MM.yyyy' : 'UTC' }}</td>
                 <td>{{ game.name }}</td>
-                <td>{{ game.platform }}</td>
+                <td>{{ game.platforms?.join(', ') }}</td>
                 <td class="text-right">
                   {{ pricePrivacy.mask(game.purchasePrice) | currency: 'PLN' : 'symbol' : '1.2-2' }}
                 </td>

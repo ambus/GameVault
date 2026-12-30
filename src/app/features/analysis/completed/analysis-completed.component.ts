@@ -37,7 +37,7 @@ import { GamesStore } from '../../games/games.store';
               <tr>
                 <td>{{ game.completionDate | date: 'dd.MM.yyyy' : 'UTC' }}</td>
                 <td>{{ game.name }}</td>
-                <td>{{ game.platform }}</td>
+                <td>{{ game.platforms?.join(', ') }}</td>
                 <td class="text-right">
                   {{ game.rating ? game.rating + '/10' : '-' }}
                 </td>

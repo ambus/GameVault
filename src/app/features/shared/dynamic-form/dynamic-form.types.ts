@@ -6,6 +6,7 @@ export type FieldType =
   | 'number'
   | 'date'
   | 'select'
+  | 'multiselect'
   | 'rating'
   | 'checkbox'
   | 'image'

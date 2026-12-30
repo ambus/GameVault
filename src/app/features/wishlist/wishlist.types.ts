@@ -3,6 +3,8 @@ export interface WishlistItem {
   name: string;
   /** Pusta w grach czekających na port */
   platform: string;
+  /** Tylko preorder z listy gier: wszystkie jego platformy */
+  platforms?: string[];
   distributionForm?: string;
   /** Adres okładki do wyświetlenia albo nowy obraz (data URL) z formularza */
   coverImage?: string | null;

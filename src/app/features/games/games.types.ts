@@ -5,7 +5,8 @@ export interface Game {
   type?: GameType; // Brak wartości = zwykła gra (dane sprzed wprowadzenia DLC)
   parentGameId?: string | null; // Gra główna, do której należy DLC
   genre?: string;
-  platform?: string;
+  /** Wszystkie platformy, na których mam grę */
+  platforms?: string[];
   /** Adres okładki do wyświetlenia albo nowy obraz (data URL) z formularza */
   coverImage?: string | null;
   coverFileId?: string | null;
@@ -15,7 +16,7 @@ export interface Game {
   description?: string;
   status?: string;
   completionDate?: string;
-  releaseDate?: string; // Premiera na platformie tej gry
+  releaseDate?: string; // Premiera na mojej platformie, np. portu, a nie oryginału
   playtime?: number;
   comment?: string;
   tags?: string[];

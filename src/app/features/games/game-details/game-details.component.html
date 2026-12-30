@@ -1,0 +1,202 @@
+<div class="game-details">
+  <div class="toolbar">
+    <a
+      pButton
+      class="back-link"
+      severity="secondary"
+      [text]="true"
+      [routerLink]="openedFromWishlist() ? '/wishlist' : '/games'"
+      [info]="returnToList"
+    >
+      <i pButtonIcon class="pi pi-arrow-left" aria-hidden="true"></i>
+      <span pButtonLabel>{{ openedFromWishlist() ? 'Lista życzeń' : 'Lista gier' }}</span>
+    </a>
+    @if (game(); as current) {
+      <a
+        pButton
+        class="edit-link"
+        [routerLink]="['/games', current.id, 'edit']"
+        [state]="{ returnToGameId: current.id, returnToWishlist: openedFromWishlist() }"
+      >
+        <i pButtonIcon class="pi pi-pencil" aria-hidden="true"></i>
+        <span pButtonLabel>Edytuj</span>
+      </a>
+    }
+  </div>
+
+  @if (game(); as current) {
+    @if (parentGame(); as parent) {
+      <a class="parent-game-link" [routerLink]="['/games', parent.id]">
+        <span class="parent-game-label">Gra główna:</span>
+        <strong class="parent-game-name">{{ parent.name }}</strong>
+        <i class="pi pi-arrow-right" aria-hidden="true"></i>
+      </a>
+    }
+
+    <p-card>
+      <article class="summary">
+        <div class="cover">
+          @if (coverUrl(); as url) {
+            <img [src]="url" [alt]="'Okładka: ' + current.name" (error)="onCoverError()" />
+          } @else {
+            <span class="cover-placeholder">
+              <i class="pi pi-image" aria-hidden="true"></i>
+            </span>
+          }
+        </div>
+
+        <div class="heading">
+          <h1 class="title">{{ current.name }}</h1>
+
+          <div class="badges">
+            @if (isDlc()) {
+              <p-tag value="DLC" styleClass="dlc-tag" />
+            }
+            @if (current.status || isCompleted(current)) {
+              <p-tag
+                [value]="getStatusLabel(current.status || 'completed')"
+                [severity]="isCompleted(current) ? 'success' : 'secondary'"
+                [icon]="isCompleted(current) ? 'pi pi-check-circle' : ''"
+              />
+            }
+            @if (current.rating) {
+              <span class="rating">
+                <i class="pi pi-star-fill" aria-hidden="true"></i>
+                <span class="sr-only">Moja ocena:</span>
+                {{ current.rating }}/10
+              </span>
+            }
+          </div>
+
+          @if (current.platforms?.length) {
+            <ul class="platforms" aria-label="Platformy">
+              @for (platform of current.platforms; track platform) {
+                <li class="platform">
+                  <app-platform-icon [platform]="platform" aria-hidden="true" />
+                  {{ platform }}
+                </li>
+              }
+            </ul>
+          }
+        </div>
+
+        @if (details().length) {
+          <dl class="details">
+            @for (detail of details(); track detail.label) {
+              <div class="detail">
+                <dt>{{ detail.label }}</dt>
+                <dd>{{ detail.value }}</dd>
+              </div>
+            }
+          </dl>
+        }
+      </article>
+
+      @if (current.description) {
+        <section class="text-section">
+          <h2 class="section-title">Opis</h2>
+          <p class="long-text">{{ current.description }}</p>
+        </section>
+      }
+
+      @if (current.comment) {
+        <section class="text-section">
+          <h2 class="section-title">Komentarz</h2>
+          <p class="long-text">{{ current.comment }}</p>
+        </section>
+      }
+
+      @if (current.tags?.length) {
+        <ul class="tags" aria-label="Tagi">
+          @for (tag of current.tags; track tag) {
+            <li class="tag">{{ tag }}</li>
+          }
+        </ul>
+      }
+    </p-card>
+
+    <app-game-info-panel [recordId]="current.id" [title]="current.name ?? ''" />
+
+    @if (!isDlc()) {
+      <p-card styleClass="dlc-section">
+        <div class="dlc-section-header">
+          <h2 class="section-title">
+            DLC
+            <span class="dlc-section-count">({{ dlcs().length }})</span>
+          </h2>
+          <p-button
+            label="Dodaj DLC"
+            icon="pi pi-plus"
+            size="small"
+            [outlined]="true"
+            (onClick)="onAddDlc(current)"
+          />
+        </div>
+
+        @if (dlcs().length) {
+          <ul class="dlc-list">
+            @for (dlc of dlcs(); track dlc.id) {
+              <li>
+                <a class="dlc-item" [routerLink]="['/games', dlc.id]">
+                  @if (getImageUrl(dlc.coverImage); as url) {
+                    <img class="dlc-cover" [src]="url" alt="" loading="lazy" />
+                  } @else {
+                    <span class="dlc-cover dlc-cover-placeholder">
+                      <i class="pi pi-box" aria-hidden="true"></i>
+                    </span>
+                  }
+                  <span class="dlc-details">
+                    <span class="dlc-name">{{ dlc.name }}</span>
+                    <span class="dlc-meta">
+                      @if (dlc.purchaseDate) {
+                        <span>
+                          {{ dlc.isBorrowedFrom ? 'Pożyczono' : 'Kupiono' }}:
+                          {{ formatDate(dlc.purchaseDate) }}
+                        </span>
+                      }
+                      @if (isCompleted(dlc) && dlc.completionDate) {
+                        <span>Ukończono: {{ formatDate(dlc.completionDate) }}</span>
+                      }
+                      @if (dlc.rating) {
+                        <span>⭐ {{ dlc.rating }}/10</span>
+                      }
+                    </span>
+                  </span>
+                  @if (dlc.status) {
+                    <p-tag
+                      [value]="getStatusLabel(dlc.status)"
+                      [severity]="isCompleted(dlc) ? 'success' : 'secondary'"
+                      [icon]="isCompleted(dlc) ? 'pi pi-check-circle' : ''"
+                    />
+                  }
+                </a>
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="dlc-empty">Ta gra nie ma jeszcze żadnych DLC.</p>
+        }
+      </p-card>
+    }
+  } @else if (loading()) {
+    <p-card>
+      <div class="summary" aria-busy="true" aria-label="Wczytywanie gry">
+        <div class="cover"><p-skeleton width="100%" height="100%" /></div>
+        <div class="heading">
+          <p-skeleton width="70%" height="2rem" />
+          <p-skeleton width="40%" height="1.25rem" />
+        </div>
+      </div>
+    </p-card>
+  } @else if (loadFailed()) {
+    <div class="state" role="alert">
+      <i class="pi pi-exclamation-triangle state-icon" aria-hidden="true"></i>
+      <p>Nie udało się wczytać gry.</p>
+      <p-button label="Spróbuj ponownie" icon="pi pi-refresh" (onClick)="retry()" />
+    </div>
+  } @else {
+    <div class="state">
+      <p>Nie ma takiej gry. Mogła zostać usunięta.</p>
+    </div>
+  }
+</div>

@@ -14,7 +14,7 @@ const wish = (name: string, releaseDate?: string): WishlistItem => ({
 const preorder = (name: string, releaseDate?: string, extra: Partial<Game> = {}): Game => ({
   id: `g-${name}`,
   name,
-  platform: 'Nintendo Switch 2',
+  platforms: ['Nintendo Switch 2'],
   status: 'preordered',
   releaseDate,
   ...extra,

@@ -341,7 +341,7 @@ export class WishlistListComponent {
         fromWishlistId: item.id,
         gameData: {
           name: item.name,
-          platform: item.platform,
+          platforms: item.platform ? [item.platform] : [],
           coverImage: item.coverImage,
           comment: item.comment,
           // „Pudełkowa” nie mówi, czy to płyta, kartridż czy kod — to wybiera się w formularzu gry

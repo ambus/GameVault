@@ -14,7 +14,7 @@ import { IgdbClient, IgdbGameInfo } from './igdb';
 interface LibraryRecord {
   id: string;
   title: string;
-  platform: string | null;
+  platforms: string[];
   releaseDate: string | null;
   isDlc: boolean;
 }
@@ -40,11 +40,21 @@ const SEARCH_RESULTS = 12;
 /** Nieznalezionego tytułu nie szukamy ponownie częściej niż raz na dobę */
 const RETRY_AFTER_MS = 20 * 60 * 60 * 1000;
 
+/** Lista życzeń i gry sprzed wprowadzenia kilku platform mają tylko kolumnę `platform`. */
+function getPlatforms(row: Models.DefaultRow): string[] {
+  const platforms = (row['platforms'] as string[] | null | undefined) ?? [];
+  const platform = row['platform'] as string | null;
+  return platforms.length || !platform ? platforms : [platform];
+}
+
 async function listRecords(
   tables: TablesDB,
   tableId: 'games' | 'wishlist',
 ): Promise<LibraryRecord[]> {
-  const columns = ['name', 'platform', 'releaseDate', ...(tableId === 'games' ? ['type'] : [])];
+  const columns = ['name', 'platform', 'releaseDate'];
+  if (tableId === 'games') {
+    columns.push('type', 'platforms');
+  }
   const records: LibraryRecord[] = [];
   let cursor: string | null = null;
 
@@ -64,7 +74,7 @@ async function listRecords(
         records.push({
           id: row.$id,
           title,
-          platform: (row['platform'] as string | null) ?? null,
+          platforms: getPlatforms(row),
           releaseDate: (row['releaseDate'] as string | null) ?? null,
           isDlc: row['type'] === 'dlc',
         });

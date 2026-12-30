@@ -5,7 +5,8 @@
 
 export interface GameQuery {
   title: string;
-  platform?: string | null;
+  /** Wszystkie platformy, na których użytkownik ma grę */
+  platforms?: readonly string[];
   releaseDate?: string | null;
   isDlc?: boolean;
 }
@@ -142,7 +143,7 @@ function scoreName(query: string, queryBase: string, candidate: string): number 
 export function rankCandidates<T extends GameCandidate>(query: GameQuery, candidates: T[]): T[] {
   const title = normalizeName(query.title);
   const base = getBaseName(query.title);
-  const platformId = query.platform ? IGDB_PLATFORM_IDS[query.platform] : undefined;
+  const platformIds = (query.platforms ?? []).map((platform) => IGDB_PLATFORM_IDS[platform]);
 
   return candidates
     .filter((candidate) => !IGNORED_TYPES.includes(candidate.game_type ?? 0))
@@ -158,7 +159,7 @@ export function rankCandidates<T extends GameCandidate>(query: GameQuery, candid
       const ratings = (candidate.rating_count ?? 0) + (candidate.aggregated_rating_count ?? 0);
       const score =
         nameScore +
-        (platformId !== undefined && candidate.platforms?.includes(platformId) ? 12 : 0) +
+        (candidate.platforms?.some((id) => platformIds.includes(id)) ? 12 : 0) +
         (isDlc === Boolean(query.isDlc) ? 8 : 0) +
         (candidate.game_type === GAME_TYPE.bundle ? -5 : 0) +
         // Przy tym samym tytule wygrywa gra, którą ludzie faktycznie oceniali

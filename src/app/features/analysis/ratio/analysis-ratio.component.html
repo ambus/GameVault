@@ -234,7 +234,7 @@
                     <tr>
                       <td>{{ game.purchaseDate | date: 'dd.MM.yyyy' : 'UTC' }}</td>
                       <td class="font-medium">{{ game.name }}</td>
-                      <td>{{ game.platform || '-' }}</td>
+                      <td>{{ game.platforms?.join(', ') || '-' }}</td>
                       <td class="text-right">
                         @if (game.purchasePrice !== undefined && game.purchasePrice !== null) {
                           {{ pricePrivacy.mask(game.purchasePrice) | currency: 'PLN' : 'symbol' : '1.2-2' }}
@@ -280,7 +280,7 @@
                     <tr>
                       <td>{{ game.completionDate | date: 'dd.MM.yyyy' : 'UTC' }}</td>
                       <td class="font-medium">{{ game.name }}</td>
-                      <td>{{ game.platform || '-' }}</td>
+                      <td>{{ game.platforms?.join(', ') || '-' }}</td>
                       <td class="text-right">
                         @if (game.rating !== undefined && game.rating !== null) {
                           <span class="rating-badge">{{ game.rating }}/10</span>
