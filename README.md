@@ -64,13 +64,13 @@ npm run lint
 
 - Husky pre-commit (`.husky/pre-commit`) uruchamia:
   - `npm run lint`
-  - `npm test`
+  - `npm test -- --watch=false`
   - `npm run build`
 
 > Aby włączyć Husky:
 >
 > ```bash
-> npx husky install
+> npx husky
 > ```
 
 ### CI (GitHub Actions)
