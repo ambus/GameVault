@@ -6,6 +6,12 @@ import { TableModule } from 'primeng/table';
 import { PricePrivacyService } from '../../../core/privacy/price-privacy.service';
 import { getYearMonthKey, parseIsoDateToLocalDate } from '../../../core/utils/date.utils';
 import { GamesStore } from '../../games/games.store';
+import { Purchase, getPurchases } from '../../games/schema/platform-purchases';
+
+/** Gra kupiona na dwóch platformach to dwa wydatki, każdy w swoim miesiącu */
+interface Expense extends Purchase {
+  name: string | undefined;
+}
 
 @Component({
   standalone: true,
@@ -27,7 +33,7 @@ import { GamesStore } from '../../games/games.store';
             <button class="btn-close" (click)="clearSelection()">Zamknij</button>
           </div>
 
-          <p-table [value]="selectedMonthGames()" styleClass="p-datatable-sm">
+          <p-table [value]="selectedMonthExpenses()" styleClass="p-datatable-sm">
             <ng-template pTemplate="header">
               <tr>
                 <th>Data zakupu</th>
@@ -36,13 +42,13 @@ import { GamesStore } from '../../games/games.store';
                 <th class="text-right">Cena</th>
               </tr>
             </ng-template>
-            <ng-template pTemplate="body" let-game>
+            <ng-template pTemplate="body" let-expense>
               <tr>
-                <td>{{ game.purchaseDate | date: 'dd.MM.yyyy' : 'UTC' }}</td>
-                <td>{{ game.name }}</td>
-                <td>{{ game.platforms?.join(', ') }}</td>
+                <td>{{ expense.date | date: 'dd.MM.yyyy' }}</td>
+                <td>{{ expense.name }}</td>
+                <td>{{ expense.platform }}</td>
                 <td class="text-right">
-                  {{ pricePrivacy.mask(game.purchasePrice) | currency: 'PLN' : 'symbol' : '1.2-2' }}
+                  {{ pricePrivacy.mask(expense.price) | currency: 'PLN' : 'symbol' : '1.2-2' }}
                 </td>
               </tr>
             </ng-template>
@@ -130,19 +136,24 @@ export class AnalysisExpensesComponent {
   // Track selected month for details view
   readonly selectedMonth = signal<string | null>(null);
 
+  private readonly expenses = computed<Expense[]>(() =>
+    this.store
+      .games()
+      .flatMap((game) => getPurchases(game).map((purchase) => ({ ...purchase, name: game.name }))),
+  );
+
   readonly data = computed(() => {
-    const games = this.store.games();
     const expensesByMonth = new Map<string, number>();
 
     // 1. Group expenses by month (YYYY-MM)
-    games.forEach((game) => {
+    this.expenses().forEach((expense) => {
       // Skip if no price or not purchased
-      if (!game['purchasePrice'] || !game['purchaseDate']) return;
+      if (!expense.price || !expense.date) return;
 
-      const price = Number(this.pricePrivacy.mask(game['purchasePrice']));
+      const price = Number(this.pricePrivacy.mask(expense.price));
       if (isNaN(price)) return;
 
-      const key = getYearMonthKey(game['purchaseDate']);
+      const key = getYearMonthKey(expense.date);
       if (!key) return;
 
       const current = expensesByMonth.get(key) || 0;
@@ -167,21 +178,16 @@ export class AnalysisExpensesComponent {
     };
   });
 
-  readonly selectedMonthGames = computed(() => {
+  readonly selectedMonthExpenses = computed(() => {
     const month = this.selectedMonth();
     if (!month) return [];
 
-    return this.store
-      .games()
-      .filter((g) => {
-        if (!g['purchaseDate']) return false;
-        const key = getYearMonthKey(g['purchaseDate']);
-        return key === month;
-      })
+    return this.expenses()
+      .filter((expense) => getYearMonthKey(expense.date) === month)
       .sort((a, b) => {
         // Sort by purchase date desc
-        const dateA = parseIsoDateToLocalDate(a['purchaseDate'])?.getTime() ?? 0;
-        const dateB = parseIsoDateToLocalDate(b['purchaseDate'])?.getTime() ?? 0;
+        const dateA = parseIsoDateToLocalDate(a.date)?.getTime() ?? 0;
+        const dateB = parseIsoDateToLocalDate(b.date)?.getTime() ?? 0;
         return dateB - dateA;
       });
   });

@@ -26,15 +26,19 @@ import {
   GAME_FORM_FIELDS,
   PARENT_GAME_FIELD_NAME,
   PLATFORMS_FIELD_NAME,
-  PRICE_FIELD_NAME,
+  PURCHASE_DATE_FIELD_NAME,
+  PURCHASE_FIELDS,
 } from '../schema/games-form.schema';
 import {
+  PlatformDates,
   PlatformPrices,
-  createPriceFields,
+  createPurchaseFields,
+  getFirstDate,
   getPriceFieldName,
-  omitPriceFields,
+  getPurchaseDateFieldName,
+  omitPurchaseFields,
   sumPrices,
-} from '../schema/platform-prices';
+} from '../schema/platform-purchases';
 import { getPlatformOptions, sortPlatforms } from '../schema/platforms';
 import { WishlistStore } from '../../wishlist/wishlist.store';
 
@@ -71,7 +75,7 @@ export class GameFormComponent {
 
   readonly editingId = signal<string | null>(null);
 
-  /** Pola formularza z listą gier głównych (bez edytowanej gry), platformami spoza stałej listy i ich cenami */
+  /** Pola formularza z listą gier głównych (bez edytowanej gry), platformami spoza stałej listy i zakupem na każdej z nich */
   readonly fields = computed<DynamicFieldConfig[]>(() => {
     const editingId = this.editingId();
     const parentOptions = this.store
@@ -80,13 +84,17 @@ export class GameFormComponent {
     const platforms = this.initialValue()[PLATFORMS_FIELD_NAME] as string[] | null | undefined;
     const platformOptions = getPlatformOptions(platforms ?? []);
     return GAME_FORM_FIELDS.flatMap((field) => {
+      if (field === PURCHASE_FIELDS[0]) {
+        return createPurchaseFields(platformOptions);
+      }
+      if (PURCHASE_FIELDS.some((purchaseField) => purchaseField === field)) {
+        return [];
+      }
       switch (field.name) {
         case PARENT_GAME_FIELD_NAME:
           return { ...field, options: parentOptions };
         case PLATFORMS_FIELD_NAME:
           return { ...field, options: platformOptions };
-        case PRICE_FIELD_NAME:
-          return createPriceFields(field, platformOptions);
         default:
           return field;
       }
@@ -125,7 +133,16 @@ export class GameFormComponent {
           this.pricePrivacy.mask(game.platformPrices?.[platform]),
         ]),
       );
-      return { ...game, type: game.type ?? 'game', ...Object.fromEntries(prices) };
+      const dates = (game.platforms ?? []).map((platform) => [
+        getPurchaseDateFieldName(platform),
+        game.platformPurchaseDates?.[platform],
+      ]);
+      return {
+        ...game,
+        type: game.type ?? 'game',
+        ...Object.fromEntries(prices),
+        ...Object.fromEntries(dates),
+      };
     }
     return { type: 'game', ...this.prefilledData() };
   });
@@ -204,12 +221,19 @@ export class GameFormComponent {
     const platforms = sortPlatforms((value[PLATFORMS_FIELD_NAME] as string[] | null) ?? []);
     const platformPrices = this.getSubmittedPrices(value, platforms);
     const purchasePrice = sumPrices(platformPrices);
+    const platformDates = this.getSubmittedDates(value, platforms);
+    const firstDate = getFirstDate(platformDates);
     const game: Game = {
-      ...omitPriceFields(value),
+      ...omitPurchaseFields(value),
       id: id || '',
       platforms,
       platformPrices: purchasePrice === null ? null : platformPrices,
-      purchasePrice
+      purchasePrice,
+      platformPurchaseDates: firstDate === null ? null : platformDates,
+      // Gra pożyczona od kogoś ma w tym polu datę pożyczenia
+      purchaseDate: value['isBorrowedFrom']
+        ? (value[PURCHASE_DATE_FIELD_NAME] as string | null)
+        : firstDate
     };
 
     // Tylko DLC ma grę główną
@@ -252,6 +276,21 @@ export class GameFormComponent {
       }
     }
     return prices;
+  }
+
+  /** Daty zakupu wybranych platform; gra pożyczona od kogoś ich nie ma. */
+  private getSubmittedDates(value: Record<string, unknown>, platforms: string[]): PlatformDates {
+    const dates: PlatformDates = {};
+    if (value['isBorrowedFrom']) {
+      return dates;
+    }
+    for (const platform of platforms) {
+      const date = value[getPurchaseDateFieldName(platform)];
+      if (typeof date === 'string' && date) {
+        dates[platform] = date;
+      }
+    }
+    return dates;
   }
 
   onCancel(): void {

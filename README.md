@@ -95,7 +95,7 @@ Tak jak PRYL i Fundacja: strona `gamevault-web` jest podpięta do repozytorium G
 
 - `games`, `wishlist` — okładka jako plik w buckecie `covers` (`coverFileId`) albo zewnętrzny adres (`coverUrl`). Aplikacja wyświetla miniatury 480 px (webp) generowane przez Appwrite.
 - `games.platforms` — wszystkie platformy, na których jest gra. Starsza kolumna `platform` zostaje dla gier niezapisywanych od wprowadzenia listy: aplikacja i funkcja czytają ją tylko wtedy, gdy lista jest pusta.
-- `games.platformPrices` — ceny zakupu na poszczególnych platformach jako JSON (`{"PC": 129.99}`), a `purchasePrice` to ich suma, z której korzystają analizy. Gra bez rozbicia ma całą cenę przypisaną do swojej pierwotnej platformy.
+- `games.platformPrices` — ceny zakupu na poszczególnych platformach jako JSON (`{"PC": 129.99}`), a `purchasePrice` to ich suma. Tak samo `games.platformPurchaseDates` przechowuje daty zakupu (`{"PC": "2026-01-31"}`), a `purchaseDate` to data pierwszego zakupu (w grze pożyczonej od kogoś: data pożyczenia). Wydatki liczą się osobno dla każdej platformy, w miesiącu jej zakupu. Gra bez rozbicia ma cenę i datę przypisane do swojej pierwotnej platformy.
 - Daty (`purchaseDate` itd.) to tekst `YYYY-MM-DD`, nie typ datetime — datetime w Appwrite zapisuje czas w UTC i przesuwałby daty o dzień.
 - `watchedReleases` — `watchKey` z unikalnym indeksem; `physicalReleases` — wydania pudełkowe dodane ręcznie.
 - `wishlist.awaitingPort` — gra z zakładki „Czekam na port”: wydana np. na PC, czeka na wersję na Switcha; po przeniesieniu na listę życzeń dostaje `false`.

@@ -33,6 +33,7 @@ const GAME_COLUMNS = [
   'borrowedFrom',
   'purchasePrice',
   'platformPrices',
+  'platformPurchaseDates',
 ] as const;
 
 const CACHE_KEY = 'games';

@@ -17,20 +17,29 @@ function formatPrice(price: Price): string {
     : '';
 }
 
-/** Jedna cena, a przy kilku platformach cena każdej z nich i suma. */
-function getPriceDetails(game: Game, maskPrice: (price: Price) => Price): GameDetail[] {
+/** Data i cena zakupu, a przy kilku platformach data i cena każdej z nich oraz suma. */
+function getPurchaseDetails(game: Game, maskPrice: (price: Price) => Price): GameDetail[] {
   const platforms = game.platforms ?? [];
-  const total = formatPrice(maskPrice(game.purchasePrice));
+  const hasPrice = game.version !== 'subscription';
+  const total = hasPrice ? formatPrice(maskPrice(game.purchasePrice)) : '';
   if (platforms.length < 2) {
-    return [{ label: 'Cena zakupu', value: total }];
+    return [
+      { label: 'Data zakupu', value: formatDisplayDate(game.purchaseDate) },
+      { label: 'Cena zakupu', value: total },
+    ];
   }
-  const prices = platforms
-    .map((platform) => ({
-      label: `Cena zakupu (${platform})`,
-      value: formatPrice(maskPrice(game.platformPrices?.[platform])),
-    }))
-    .filter((price) => price.value !== '');
-  return prices.length > 1 ? [...prices, { label: 'Cena łącznie', value: total }] : prices;
+  const prices = platforms.map((platform) =>
+    hasPrice ? formatPrice(maskPrice(game.platformPrices?.[platform])) : '',
+  );
+  const details = platforms.flatMap((platform, index) => [
+    {
+      label: `Data zakupu (${platform})`,
+      value: formatDisplayDate(game.platformPurchaseDates?.[platform]),
+    },
+    { label: `Cena zakupu (${platform})`, value: prices[index] },
+  ]);
+  const hasSeveralPrices = prices.filter((price) => price !== '').length > 1;
+  return hasSeveralPrices ? [...details, { label: 'Cena łącznie', value: total }] : details;
 }
 
 function describeBorrower(game: Game): string {
@@ -55,11 +64,9 @@ export function getGameDetails(
     { label: 'Wersja', value: getVersionLabel(game.version) },
     { label: 'Sklep cyfrowy', value: hasStore ? getStoreLabel(game.digitalStore) : '' },
     { label: 'Data premiery', value: formatDisplayDate(game.releaseDate) },
-    {
-      label: game.isBorrowedFrom ? 'Data pożyczenia' : 'Data zakupu',
-      value: formatDisplayDate(game.purchaseDate),
-    },
-    ...(isSubscription || game.isBorrowedFrom ? [] : getPriceDetails(game, maskPrice)),
+    ...(game.isBorrowedFrom
+      ? [{ label: 'Data pożyczenia', value: formatDisplayDate(game.purchaseDate) }]
+      : getPurchaseDetails(game, maskPrice)),
     { label: 'Data ukończenia', value: formatDisplayDate(game.completionDate) },
     {
       label: 'Mój czas przejścia',

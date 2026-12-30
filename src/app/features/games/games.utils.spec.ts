@@ -25,6 +25,26 @@ describe('games.utils', () => {
     expect(fromGameRow({ id: '1', platform: 'PC' }).platformPrices).toBeUndefined();
   });
 
+  it('przypisuje datę zakupu do pierwotnej platformy, ale nie robi tego z datą pożyczenia', () => {
+    const row = {
+      id: '1',
+      platform: 'Nintendo Switch',
+      platforms: ['PC', 'Nintendo Switch'],
+      purchaseDate: '2026-01-02',
+    };
+
+    expect(fromGameRow(row).platformPurchaseDates).toEqual({ 'Nintendo Switch': '2026-01-02' });
+    expect(fromGameRow({ ...row, isBorrowedFrom: true }).platformPurchaseDates).toBeUndefined();
+  });
+
+  it('zapisuje rozbicie dat jako JSON i odczytuje je z powrotem', () => {
+    const platformPurchaseDates = { PC: '2024-05-02', Mac: '2026-01-10' };
+    const row = toGameRow({ platformPurchaseDates, purchaseDate: '2024-05-02' });
+
+    expect(row['platformPurchaseDates']).toBe('{"PC":"2024-05-02","Mac":"2026-01-10"}');
+    expect(fromGameRow({ id: '1', ...row }).platformPurchaseDates).toEqual(platformPurchaseDates);
+  });
+
   it('zapisuje rozbicie ceny jako JSON i odczytuje je z powrotem', () => {
     const platformPrices = { PC: 100, Mac: 50.5 };
     const row = toGameRow({ platforms: ['PC', 'Mac'], platformPrices, purchasePrice: 150.5 });

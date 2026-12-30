@@ -45,6 +45,24 @@ describe('getGameDetails', () => {
     ]);
   });
 
+  it('przy kilku platformach pokazuje datę zakupu przy każdej z nich', () => {
+    const game: Partial<Game> = {
+      platforms: ['PC', 'Mac'],
+      platformPurchaseDates: { PC: '2024-05-02', Mac: '2026-01-10' },
+      platformPrices: { PC: 100 },
+      purchaseDate: '2024-05-02',
+      purchasePrice: 100,
+    };
+
+    expect(labels(game)).toEqual(['Data zakupu (PC)', 'Cena zakupu (PC)', 'Data zakupu (Mac)']);
+    expect(valueOf('Data zakupu (Mac)', game)).toBe('10 sty 2026');
+    expect(labels({ ...game, version: 'subscription' })).toEqual([
+      'Wersja',
+      'Data zakupu (PC)',
+      'Data zakupu (Mac)',
+    ]);
+  });
+
   it('ukrywa każdą z kwot, a nie tylko sumę', () => {
     const game: Game = {
       id: '1',

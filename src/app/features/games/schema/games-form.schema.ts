@@ -10,17 +10,33 @@ export const GAME_TYPE_FIELD_NAME = 'type';
 export const PARENT_GAME_FIELD_NAME = 'parentGameId';
 export const PLATFORMS_FIELD_NAME = 'platforms';
 export const PRICE_FIELD_NAME = 'purchasePrice';
+/** Data pierwszego zakupu, a w grze pożyczonej od kogoś data pożyczenia */
+export const PURCHASE_DATE_FIELD_NAME = 'purchaseDate';
 
-/** Kiedy gra ma cenę zakupu: nie jest z abonamentu ani pożyczona od kogoś */
-export const PRICE_CONDITIONS: DynamicFieldCondition[] = [
+const NOT_BORROWED: DynamicFieldCondition = { field: 'isBorrowedFrom', value: false };
+
+/** Pola zakupu; GameFormComponent powtarza je dla każdej wybranej platformy (createPurchaseFields) */
+export const PURCHASE_FIELDS: (DynamicFieldConfig & {
+  showWhen: { conditions: DynamicFieldCondition[] };
+})[] = [
   {
-    field: 'version',
-    operator: 'NOT_EQUALS',
-    value: 'subscription',
+    name: PURCHASE_DATE_FIELD_NAME,
+    type: 'date',
+    label: 'Data zakupu',
+    showWhen: {
+      conditions: [NOT_BORROWED],
+    },
   },
   {
-    field: 'isBorrowedFrom',
-    value: false,
+    name: PRICE_FIELD_NAME,
+    type: 'number',
+    label: 'Cena zakupu',
+    placeholder: '0,00',
+    maxFractionDigits: 2,
+    validators: [Validators.min(0)],
+    showWhen: {
+      conditions: [{ field: 'version', operator: 'NOT_EQUALS', value: 'subscription' }, NOT_BORROWED],
+    },
   },
 ];
 
@@ -126,17 +142,9 @@ export const GAME_FORM_FIELDS: DynamicFieldConfig[] = [
       value: ['digital', 'subscription'],
     },
   },
+  ...PURCHASE_FIELDS,
   {
-    name: 'purchaseDate',
-    type: 'date',
-    label: 'Data zakupu',
-    showWhen: {
-      field: 'isBorrowedFrom',
-      value: false,
-    },
-  },
-  {
-    name: 'purchaseDate',
+    name: PURCHASE_DATE_FIELD_NAME,
     type: 'date',
     label: 'Data pożyczenia',
     showWhen: {
@@ -144,19 +152,6 @@ export const GAME_FORM_FIELDS: DynamicFieldConfig[] = [
       value: true,
     },
   },
-  {
-    // GameFormComponent zamienia to pole na osobne ceny wybranych platform (createPriceFields)
-    name: PRICE_FIELD_NAME,
-    type: 'number',
-    label: 'Cena zakupu',
-    placeholder: '0,00',
-    maxFractionDigits: 2,
-    validators: [Validators.min(0)],
-    showWhen: {
-      conditions: PRICE_CONDITIONS,
-    },
-  },
-
   {
     name: 'description',
     type: 'textarea',

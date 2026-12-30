@@ -35,7 +35,7 @@ import { GamesStore } from '../../games/games.store';
             </ng-template>
             <ng-template pTemplate="body" let-game>
               <tr>
-                <td>{{ game.completionDate | date: 'dd.MM.yyyy' : 'UTC' }}</td>
+                <td>{{ game.completionDate | date: 'dd.MM.yyyy' }}</td>
                 <td>{{ game.name }}</td>
                 <td>{{ game.platforms?.join(', ') }}</td>
                 <td class="text-right">

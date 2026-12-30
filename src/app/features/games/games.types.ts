@@ -1,4 +1,4 @@
-import type { PlatformPrices } from './schema/platform-prices';
+import type { PlatformDates, PlatformPrices } from './schema/platform-purchases';
 
 export type GameType = 'game' | 'dlc';
 
@@ -32,7 +32,10 @@ export interface Game {
   purchasePrice?: number | null;
   /** Cena zakupu na poszczególnych platformach */
   platformPrices?: PlatformPrices | null;
-  purchaseDate?: string;
+  /** Data pierwszego zakupu, a w grze pożyczonej od kogoś data pożyczenia */
+  purchaseDate?: string | null;
+  /** Data zakupu na poszczególnych platformach */
+  platformPurchaseDates?: PlatformDates | null;
   id: string;
   [key: string]: unknown;
 }
